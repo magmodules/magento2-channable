@@ -35,6 +35,7 @@ interface OrderInterface extends ReturnsInterface
     public const XML_PATH_CUSTOM_STATUS = 'magmodules_channable_marketplace/order/custom_status';
     public const XML_PATH_USE_CHANNEL_ORDERID = 'magmodules_channable_marketplace/order/channel_orderid';
     public const XML_PATH_ORDERID_PREFIX = 'magmodules_channable_marketplace/order/orderid_prefix';
+    public const XML_PATH_ORDERID_PREFIX_CHANNEL = 'magmodules_channable_marketplace/order/orderid_prefix_channel';
     public const XML_PATH_ORDERID_ALPHANUMERIC = 'magmodules_channable_marketplace/order/orderid_alphanumeric';
     public const XML_PATH_IMPORT_COMPANY_NAME = 'magmodules_channable_marketplace/order/import_company_name';
     public const XML_PATH_IS_COMPANY_REQUIRED = 'customer/address/company_show';
@@ -238,6 +239,15 @@ interface OrderInterface extends ReturnsInterface
      * @return null|string
      */
     public function getOrderIdPrefix(?int $storeId = null): ?string;
+
+    /**
+     * Order ID prefixes that replace the generic prefix for specific channels,
+     * keyed by lowercase channel name
+     *
+     * @param int|null $storeId
+     * @return array<string, string>
+     */
+    public function getOrderIdPrefixPerChannel(?int $storeId = null): array;
 
     /**
      * Strip out non-alphanumeric characters from channel Order ID

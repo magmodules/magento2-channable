@@ -229,6 +229,23 @@ class OrderRepository extends ReturnsRepository implements OrderInterface
     /**
      * @inheritDoc
      */
+    public function getOrderIdPrefixPerChannel(?int $storeId = null): array
+    {
+        $prefixes = [];
+        foreach ($this->getStoreValueArray(self::XML_PATH_ORDERID_PREFIX_CHANNEL, $storeId) as $row) {
+            $channel = strtolower(trim((string)($row['channel'] ?? '')));
+            $prefix = trim((string)($row['prefix'] ?? ''));
+            if ($channel !== '' && $prefix !== '') {
+                $prefixes[$channel] = $prefix;
+            }
+        }
+
+        return $prefixes;
+    }
+
+    /**
+     * @inheritDoc
+     */
     public function stripChannelId(?int $storeId = null): bool
     {
         return $this->isSetFlag(self::XML_PATH_ORDERID_ALPHANUMERIC, $storeId);
