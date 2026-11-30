@@ -55,7 +55,7 @@ class GetCustomIncrementId
         }
 
         $channelId = $orderData['channel_id'];
-        $prefix = $this->configProvider->getOrderIdPrefix((int)$store->getId());
+        $prefix = $this->getPrefix($orderData, (int)$store->getId());
         if ($this->configProvider->stripChannelId((int)$store->getId())) {
             $newIncrementId = $prefix . preg_replace('/[^a-zA-Z0-9-]+/', '', $channelId);
         } else {
@@ -85,5 +85,20 @@ class GetCustomIncrementId
         }
 
         return $newIncrementId;
+    }
+
+    /**
+     * A prefix set for the channel of this order wins over the generic prefix
+     *
+     * @param array $orderData
+     * @param int $storeId
+     * @return string
+     */
+    private function getPrefix(array $orderData, int $storeId): string
+    {
+        $channel = strtolower(trim((string)($orderData['channel_name'] ?? '')));
+        $perChannel = $this->configProvider->getOrderIdPrefixPerChannel($storeId);
+
+        return $perChannel[$channel] ?? (string)$this->configProvider->getOrderIdPrefix($storeId);
     }
 }
