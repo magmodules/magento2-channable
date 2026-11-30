@@ -111,3 +111,14 @@ Validates that the product feed endpoint returns valid data and handles configur
 ## Item Updates (`tests/order/item-save.spec.ts`)
 
 62. Saving a product in the admin does not cause a constraint violation on `channable_items`
+
+## Order ID Prefix per Channel (`tests/order/order-id-prefix.spec.ts`)
+
+Each test imports an order through the Channable webhook into the same store view and checks the prefix of the Magento order number against the channel the order came from.
+
+63. Channel with a row gets its own prefix — a Spartoo order starts with SPT-
+64. Second channel in the same store view gets its own prefix — a Decathlon order starts with DEC-
+65. Channel name is matched case-insensitively — "Spartoo" still gets SPT-
+66. Channel without a row keeps the generic prefix — a bol order starts with CHAN-
+67. Empty table keeps the generic prefix for every channel
+68. Row added in the admin is saved, shown again and applied on import — table filled through Stores > Configuration, reloaded, then used for an order
