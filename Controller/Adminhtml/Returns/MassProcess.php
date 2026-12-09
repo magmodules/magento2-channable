@@ -125,9 +125,11 @@ class MassProcess extends Action
     {
         $incrementId = $return->getMagentoIncrementId();
         if ($incrementId && !$return->getMagentoOrderId()) {
-            $orderId = $this->importReturn->getMagentoOrder($incrementId);
-            $return->setMagentoOrderId($orderId);
-            $this->returnsRepository->save($return);
+            $orderId = $this->importReturn->getOrderEntityIdByIncrementId($incrementId);
+            if ($orderId !== null) {
+                $return->setMagentoOrderId($orderId);
+                $this->returnsRepository->save($return);
+            }
         }
     }
 }
