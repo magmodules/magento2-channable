@@ -252,4 +252,4 @@ Uses the marketplace's shipping method name (e.g., "Prime," "Standard Delivery")
 - [All Help Articles](https://www.magmodules.eu/help/magento2-channable-connect.html) - Complete documentation overview
 
 **Support:**
-- [Contact Support](https://www.magmodules.eu/contact.html) - Get help from our team
+- [Contact Support](https://www.magmodules.eu/support) - Get help from our team

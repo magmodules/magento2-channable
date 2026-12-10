@@ -176,4 +176,4 @@ bin/magento channable:order:simulate --store-id=1 --country-code=US
 - [All Help Articles](https://www.magmodules.eu/help/magento2-channable-connect.html) - Complete documentation overview
 
 **Support:**
-- [Contact Support](https://www.magmodules.eu/contact.html) - Get help from our team
+- [Contact Support](https://www.magmodules.eu/support) - Get help from our team

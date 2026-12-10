@@ -340,4 +340,4 @@ At the bottom of the Product Feed configuration, you'll find the generated feed 
 - [All Help Articles](https://www.magmodules.eu/help/magento2-channable-connect.html) - Complete documentation overview
 
 **Support:**
-- [Contact Support](https://www.magmodules.eu/contact.html) - Get help from our team
+- [Contact Support](https://www.magmodules.eu/support) - Get help from our team

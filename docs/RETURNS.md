@@ -1,6 +1,6 @@
 # Returns
 
-This guide explains how returns work in the [Channable module](https://www.magmodules.eu/magento2-channable.html). It covers the full return flow — from a marketplace customer requesting a return, to the return appearing in your Magento admin, to creating a credit memo. Whether you're processing returns manually or want to automate the whole thing, this page has you covered.
+This guide explains how returns work in the [Channable module](https://www.magmodules.eu/magento2-channable-connect.html). It covers the full return flow — from a marketplace customer requesting a return, to the return appearing in your Magento admin, to creating a credit memo. Whether you're processing returns manually or want to automate the whole thing, this page has you covered.
 
 ## How Returns Work
 
@@ -121,7 +121,7 @@ You can create test returns from the admin grid via the "Simulate" button. This 
 ## Need More Help?
 
 **Documentation:**
-- [All Help Articles](https://www.magmodules.eu/help/channable/) - Complete documentation overview
+- [All Help Articles](https://www.magmodules.eu/help/magento2-channable-connect.html) - Complete documentation overview
 
 **Support:**
 - [Contact Support](https://www.magmodules.eu/support/) - Get help from our team

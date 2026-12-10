@@ -167,4 +167,4 @@ For more help, see the Troubleshooting documentation.
 - [All Help Articles](https://www.magmodules.eu/help/magento2-channable-connect.html)
 
 **Support:**
-- [Contact Support](https://www.magmodules.eu/contact.html)
+- [Contact Support](https://www.magmodules.eu/support)

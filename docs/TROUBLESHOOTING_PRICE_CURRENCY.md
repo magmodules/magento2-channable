@@ -103,7 +103,7 @@ If the error persists after trying both solutions:
 ## Need More Help?
 
 **Documentation:**
-- [All Help Articles](https://www.magmodules.eu/help/magento2-channable/) - Complete documentation overview
+- [All Help Articles](https://www.magmodules.eu/help/magento2-channable-connect.html) - Complete documentation overview
 
 **Support:**
 - [Contact Support](https://www.magmodules.eu/support/) - Get help from our team

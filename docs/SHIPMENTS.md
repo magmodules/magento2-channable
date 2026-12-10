@@ -1,6 +1,6 @@
 # Shipments
 
-This guide explains how shipment updates work in the [Channable module](https://www.magmodules.eu/magento2-channable.html). It covers what Magento sends back to Channable when you ship an order, how tracking and return labels are recognised, and how the delivery bill ID works — including how to supply your own number from an ERP system.
+This guide explains how shipment updates work in the [Channable module](https://www.magmodules.eu/magento2-channable-connect.html). It covers what Magento sends back to Channable when you ship an order, how tracking and return labels are recognised, and how the delivery bill ID works — including how to supply your own number from an ERP system.
 
 ## How Shipment Updates Work
 
@@ -119,7 +119,7 @@ The shipment data Channable receives is available through the module's webhook U
 ## Need More Help?
 
 **Documentation:**
-- [All Help Articles](https://www.magmodules.eu/help/channable/) - Complete documentation overview
+- [All Help Articles](https://www.magmodules.eu/help/magento2-channable-connect.html) - Complete documentation overview
 
 **Support:**
 - [Contact Support](https://www.magmodules.eu/support/) - Get help from our team

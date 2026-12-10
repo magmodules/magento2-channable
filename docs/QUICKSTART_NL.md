@@ -167,4 +167,4 @@ Voor meer hulp, zie de Probleemoplossing documentatie.
 - [Alle Help Artikelen](https://www.magmodules.nl/help/magento2-channable-connect.html)
 
 **Support:**
-- [Contact Opnemen](https://www.magmodules.nl/contact.html)
+- [Contact Opnemen](https://www.magmodules.nl/support)
