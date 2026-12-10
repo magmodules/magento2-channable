@@ -43,22 +43,22 @@ class Error extends AbstractOrder
         $message = explode(',', (string)$item['error_msg']);
         if (count($message) == 1) {
             if (strlen($item['error_msg']) < 30) {
-                return $item['error_msg'];
+                return $this->escape($item['error_msg']);
             } else {
                 return sprintf(
                     '<i class="grid-more-info">%s<div><header>%s</header><span>%s</span></div></i>',
-                    substr($item['error_msg'], 0, 30),
-                    substr($item['error_msg'], 0, 30),
-                    substr($item['error_msg'], 30, strlen($item['error_msg']))
+                    $this->escape(substr($item['error_msg'], 0, 30)),
+                    $this->escape(substr($item['error_msg'], 0, 30)),
+                    $this->escape(substr($item['error_msg'], 30, strlen($item['error_msg'])))
                 );
             }
         }
-        $shortMessage = array_shift($message);
+        $shortMessage = $this->escape(array_shift($message));
         return sprintf(
             '<i class="grid-more-info">%s<div><header>%s</header><span>%s</span></div></i>',
             $shortMessage,
             $shortMessage,
-            implode(',', $message)
+            $this->escape(implode(',', $message))
         );
     }
 }

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace Magmodules\Channable\Ui\Component\Listing\Column\Returns;
 
 use InvalidArgumentException;
+use Magento\Framework\Escaper;
 use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Framework\View\Element\UiComponent\ContextInterface;
 use Magento\Framework\View\Element\UiComponentFactory;
@@ -21,9 +22,15 @@ class Item extends Column
     private $json;
 
     /**
+     * @var Escaper
+     */
+    private $escaper;
+
+    /**
      * Constructor
      *
      * @param Json $json
+     * @param Escaper $escaper
      * @param ContextInterface $context
      * @param UiComponentFactory $uiComponentFactory
      * @param array $components
@@ -31,12 +38,14 @@ class Item extends Column
      */
     public function __construct(
         Json $json,
+        Escaper $escaper,
         ContextInterface $context,
         UiComponentFactory $uiComponentFactory,
         array $components = [],
         array $data = []
     ) {
         $this->json = $json;
+        $this->escaper = $escaper;
         $this->uiComponentFactory = $uiComponentFactory;
         parent::__construct(
             $context,
@@ -65,14 +74,27 @@ class Item extends Column
                 if (!empty($itemData)) {
                     $item['item'] = __(
                         '%1x %2 %3',
-                        $itemData['quantity'],
-                        $itemData['title'],
-                        '(GTIN: ' . $itemData['gtin'] . ')'
+                        $this->escape($itemData['quantity'] ?? ''),
+                        $this->escape($itemData['title'] ?? ''),
+                        '(GTIN: ' . $this->escape($itemData['gtin'] ?? '') . ')'
                     );
+                } elseif (isset($item['item'])) {
+                    $item['item'] = $this->escape($item['item']);
                 }
             }
         }
         return $dataSource;
+    }
+
+    /**
+     * Escape a value for output in a grid cell that renders HTML
+     *
+     * @param mixed $value
+     * @return string
+     */
+    private function escape($value): string
+    {
+        return is_scalar($value) ? (string)$this->escaper->escapeHtml((string)$value) : '';
     }
 
     private function unserialize($item)

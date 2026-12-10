@@ -35,6 +35,22 @@ export default class ChannableApi extends BaseApi {
   }
 
   /**
+   * POST a return to the Channable returns webhook endpoint.
+   */
+  async postReturn(baseURL: string, returnData: any, storeId: number = 1): Promise<any> {
+    const token = process.env.CHANNABLE_TOKEN;
+    const url = `${baseURL}channable/returns/hook?store=${storeId}&code=${token}`;
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(returnData),
+    });
+
+    return response.json();
+  }
+
+  /**
    * GET order status from the Channable webhook endpoint.
    */
   async getOrderStatus(baseURL: string, incrementId: string): Promise<any> {

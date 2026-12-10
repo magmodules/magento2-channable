@@ -119,3 +119,10 @@ A marketplace can split one product over several order lines, two lines with qua
 63. One line with quantity 2 — bundle 2, each child 2
 64. Two lines with quantity 1 — bundle 2, each child 2
 65. Four lines with quantity 2 + 1 + 1 + 1 — bundle 5, each child 5
+
+## Grid Escaping (`tests/admin/grid-escaping.spec.ts`)
+
+Order and return data comes from marketplace buyers and is shown in admin grid cells that render HTML. Each test submits a payload with markup in every text field and verifies the grid shows it as plain text.
+
+66. Returns grid — markup in the reason, comment, item and order number is shown as text and does not run
+67. Orders grid — markup in the customer, address and product data is shown as text and does not run
