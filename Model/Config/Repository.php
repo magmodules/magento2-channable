@@ -29,7 +29,8 @@ class Repository extends System\OrderRepository implements RepositoryInterface
     public function getStoreCurrencyCode(): string
     {
         try {
-            return $this->getStore()->getCurrentCurrency()->getCode();
+            $store = $this->getStore();
+            return $store === null ? 'EUR' : $store->getCurrentCurrency()->getCode();
         } catch (\Exception $e) {
             return 'EUR';
         }

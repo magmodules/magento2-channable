@@ -105,25 +105,38 @@ class BaseRepository
             $scope = ScopeInterface::SCOPE_STORE;
         }
 
-        if (empty($storeId)) {
-            $storeId = $this->getStore()->getId();
+        $storeId = $storeId ?: $this->currentStoreId();
+        if ($storeId === null) {
+            return (string)$this->scopeConfig->getValue($path, ScopeConfigInterface::SCOPE_TYPE_DEFAULT);
         }
         return (string)$this->scopeConfig->getValue($path, $scope, $storeId);
     }
 
     /**
-     * @return StoreInterface
+     * Retrieve store instance by ID or default store, or null when the shop has no stores yet.
+     *
+     * Configuration is read while setup:install is still creating the websites and stores. Asking
+     * the store manager a second time there is fatal: WebsiteRepository caches the empty result for
+     * the rest of the process, so the website setup:install creates moments later is never seen and
+     * Magento_InventorySales fails to apply its own schema patch.
      */
-    protected function getStore(): StoreInterface
+    public function getStore(?int $storeId = null): ?StoreInterface
     {
         try {
-            return $this->storeManager->getStore();
-        } catch (\Exception $e) {
-            if ($store = $this->storeManager->getDefaultStoreView()) {
-                return $store;
-            }
+            return $storeId !== null ? $this->storeManager->getStore($storeId) : $this->storeManager->getStore();
+        } catch (\Throwable $e) {
+            return null;
         }
-        return reset($this->storeManager->getStores());
+    }
+
+    /**
+     * Retrieve the store ID to read configuration for, or null when no store exists.
+     */
+    private function currentStoreId(): ?int
+    {
+        $store = $this->getStore();
+
+        return $store === null ? null : (int)$store->getId();
     }
 
     /**
@@ -140,8 +153,9 @@ class BaseRepository
             $scope = ScopeInterface::SCOPE_STORE;
         }
 
-        if (empty($storeId)) {
-            $storeId = $this->getStore()->getId();
+        $storeId = $storeId ?: $this->currentStoreId();
+        if ($storeId === null) {
+            return $this->scopeConfig->isSetFlag($path, ScopeConfigInterface::SCOPE_TYPE_DEFAULT);
         }
         return $this->scopeConfig->isSetFlag($path, $scope, $storeId);
     }

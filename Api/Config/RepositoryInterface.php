@@ -7,9 +7,12 @@ declare(strict_types=1);
 
 namespace Magmodules\Channable\Api\Config;
 
+use Magento\Store\Api\Data\StoreInterface;
+
 /**
  * Config repository interface
  */
+
 interface RepositoryInterface extends System\OrderInterface
 {
 
@@ -69,4 +72,9 @@ interface RepositoryInterface extends System\OrderInterface
      * @return string
      */
     public function getStoreCurrencyCode(): string;
+
+    /**
+     * Retrieve store instance by ID or default store, or null when the shop has no stores yet.
+     */
+    public function getStore(?int $storeId = null): ?StoreInterface;
 }
