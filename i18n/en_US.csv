@@ -1,3 +1,5 @@
+"%1 return(s) linked to the Magento order.","%1 return(s) linked to the Magento order."
+"%1 return(s) not linked: the order is not in Magento yet.","%1 return(s) not linked: the order is not in Magento yet."
 "<b>%1 order</b><br/>Channable id: %2<br>%3 id: %4<br/>Commission: %5","<b>%1 order</b><br/>Channable id: %2<br>%3 id: %4<br/>Commission: %5"
 "A total of %1 record(s) have been updated.","A total of %1 record(s) have been updated."
 "Add to update Que","Add to update Que"
@@ -120,6 +122,7 @@
 "Status","Status"
 "Store","Store"
 "Stores","Stores"
+"The selected returns are already linked to a Magento order.","The selected returns are already linked to a Magento order."
 "Token invalid!","Token invalid!"
 "Type of filter","Type of filter"
 "Updated At","Updated At"

@@ -121,7 +121,13 @@ class ImportReturn
             && $this->configProvider->autoProcessCompeteReturns($storeId);
     }
 
-    private function getOrderEntityIdByIncrementId(string $incrementId): ?int
+    /**
+     * Entity ID of the Magento order with this increment ID, null when that order does not exist
+     *
+     * @param string $incrementId
+     * @return int|null
+     */
+    public function getOrderEntityIdByIncrementId(string $incrementId): ?int
     {
         $connection = $this->resource->getConnection();
         $select = $connection->select()
