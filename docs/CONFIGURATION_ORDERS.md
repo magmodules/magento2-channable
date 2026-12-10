@@ -108,6 +108,12 @@ When using channel order IDs, add a prefix to ensure uniqueness. Magento increme
 
 **Recommended:** Set a prefix like "M-" or "CH-" to prevent conflicts.
 
+#### Order ID Prefix per Channel
+
+Optional table to give specific channels their own prefix, so the marketplace is visible in the Magento order number. Add a row per channel with the prefix to use, for example Spartoo with "SPT-" and Decathlon with "DEC-".
+
+Channels without a row use the Order ID Prefix above. Leave the table empty to use one prefix for all channels. Existing orders keep their order number.
+
 #### Alphanumeric Order ID
 
 Strips non-alphanumeric characters from the channel order ID. Recommended, as some marketplaces include special characters that can cause issues.

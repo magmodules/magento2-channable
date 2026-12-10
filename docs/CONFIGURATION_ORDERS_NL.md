@@ -108,6 +108,12 @@ Bij gebruik van kanaal order IDs, voeg een prefix toe om uniciteit te garanderen
 
 **Aanbevolen:** Stel een prefix in zoals "M-" of "CH-" om conflicten te voorkomen.
 
+#### Order ID Prefix per Kanaal
+
+Optionele tabel om specifieke kanalen een eigen prefix te geven, zodat de marketplace zichtbaar is in het Magento ordernummer. Voeg per kanaal een rij toe met de gewenste prefix, bijvoorbeeld Spartoo met "SPT-" en Decathlon met "DEC-".
+
+Kanalen zonder rij gebruiken de Order ID Prefix hierboven. Laat de tabel leeg om één prefix voor alle kanalen te gebruiken. Bestaande orders behouden hun ordernummer.
+
 #### Alfanumeriek Order ID
 
 Verwijdert niet-alfanumerieke karakters uit het kanaal order ID. Aanbevolen, aangezien sommige marketplaces speciale tekens bevatten die problemen kunnen veroorzaken.

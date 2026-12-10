@@ -126,3 +126,14 @@ Order and return data comes from marketplace buyers and is shown in admin grid c
 
 66. Returns grid — markup in the reason, comment, item and order number is shown as text and does not run
 67. Orders grid — markup in the customer, address and product data is shown as text and does not run
+
+## Order ID Prefix per Channel (`tests/order/order-id-prefix.spec.ts`)
+
+Each test imports an order through the Channable webhook into the same store view and checks the prefix of the Magento order number against the channel the order came from.
+
+68. Channel with a row gets its own prefix — a Spartoo order starts with SPT-
+69. Second channel in the same store view gets its own prefix — a Decathlon order starts with DEC-
+70. Channel name is matched case-insensitively — "Spartoo" still gets SPT-
+71. Channel without a row keeps the generic prefix — a bol order starts with CHAN-
+72. Empty table keeps the generic prefix for every channel
+73. Row added in the admin is saved, shown again and applied on import — table filled through Stores > Configuration, reloaded, then used for an order
