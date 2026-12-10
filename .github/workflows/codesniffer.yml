@@ -1,11 +1,16 @@
 name: Codesniffer with the Magento Coding standard
-on: [push, pull_request]
+on:
+  pull_request:
+    paths:
+      - '**/*.php'
+      - '**/*.phtml'
+      - '**/*.xml'
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
       - name: Run codesniffer
         run:
