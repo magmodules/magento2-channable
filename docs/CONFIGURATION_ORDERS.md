@@ -72,6 +72,10 @@ Whether to send Magento's order confirmation email to marketplace customers.
 
 **Consider:** Most marketplaces already send their own order confirmations. Sending another email from Magento might confuse customers.
 
+#### Do Not Send the Order E-mail for These Channels
+
+Only shown when the order e-mail is enabled. Orders from the channels you select here are imported without the order e-mail, all other channels keep receiving it. Leave empty to send it for every channel.
+
 #### Create an Invoice for the Order
 
 Automatically creates an invoice when the order is imported. This also changes the order state from "Pending" to "Processing."
@@ -83,6 +87,12 @@ Automatically creates an invoice when the order is imported. This also changes t
 #### Send Invoice E-mail to Customer
 
 When invoices are auto-created, whether to also email the invoice to the customer.
+
+#### Do Not Send the Invoice E-mail for These Channels
+
+Only shown when the invoice e-mail is enabled. Orders from the channels you select here still get their invoice in Magento, but it is not e-mailed. Leave empty to send it for every channel.
+
+**Example:** a marketplace that receives your invoices through Peppol does not need the PDF from Magento as well. Select that channel here and keep the invoice e-mail on for the others.
 
 #### Use Non-Default Order Status
 

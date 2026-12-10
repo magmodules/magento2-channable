@@ -47,7 +47,9 @@
                 <orderid_prefix>M-</orderid_prefix>
                 <orderid_alphanumeric>1</orderid_alphanumeric>
                 <import_company_name>1</import_company_name>
+                <order_email_exclude_channels/>
                 <invoice_order_email>0</invoice_order_email>
+                <invoice_order_email_exclude_channels/>
                 <deduct_fpt>0</deduct_fpt>
                 <transaction_fee>1</transaction_fee>
                 <import_grouped_products>0</import_grouped_products>

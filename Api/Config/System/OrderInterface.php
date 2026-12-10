@@ -29,8 +29,12 @@ interface OrderInterface extends ReturnsInterface
     public const XML_PATH_CUSTOMER_GROUP_ID = 'magmodules_channable_marketplace/order/customers_group';
     public const XML_PATH_SEPERATE_HOUSENUMBER = 'magmodules_channable_marketplace/order/seperate_housenumber';
     public const XML_PATH_SEND_ORDER_EMAIL = 'magmodules_channable_marketplace/order/order_email';
+    public const XML_PATH_SEND_ORDER_EMAIL_EXCLUDE =
+        'magmodules_channable_marketplace/order/order_email_exclude_channels';
     public const XML_PATH_INVOICE_ORDER = 'magmodules_channable_marketplace/order/invoice_order';
     public const XML_PATH_SEND_INVOICE = 'magmodules_channable_marketplace/order/invoice_order_email';
+    public const XML_PATH_SEND_INVOICE_EXCLUDE =
+        'magmodules_channable_marketplace/order/invoice_order_email_exclude_channels';
     public const XML_PATH_USE_CUSTOM_STATUS = 'magmodules_channable_marketplace/order/use_custom_status';
     public const XML_PATH_CUSTOM_STATUS = 'magmodules_channable_marketplace/order/custom_status';
     public const XML_PATH_USE_CHANNEL_ORDERID = 'magmodules_channable_marketplace/order/channel_orderid';
@@ -198,6 +202,22 @@ interface OrderInterface extends ReturnsInterface
      * @return bool
      */
     public function sendInvoiceEmailOnImport(?int $storeId = null): bool;
+
+    /**
+     * Channels that get no order email on import, even when the order email is enabled
+     *
+     * @param null|int $storeId
+     * @return string[]
+     */
+    public function getOrderEmailExcludedChannels(?int $storeId = null): array;
+
+    /**
+     * Channels that get no invoice email on import, even when the invoice email is enabled
+     *
+     * @param null|int $storeId
+     * @return string[]
+     */
+    public function getInvoiceEmailExcludedChannels(?int $storeId = null): array;
 
     /**
      * Send invoice email to customer after order import

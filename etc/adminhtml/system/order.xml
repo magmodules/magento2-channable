@@ -98,6 +98,16 @@
                 <config_path>magmodules_channable_marketplace/order/order_email</config_path>
                 <comment>Enable if you want to send the invoice from Magento for Marketplace orders.></comment>
             </field>
+            <field id="order_email_exclude_channels" translate="label comment" type="multiselect" sortOrder="42.5" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                <label>Do not send the order e-mail for these channels</label>
+                <source_model>Magmodules\Channable\Model\Config\Source\Channels</source_model>
+                <config_path>magmodules_channable_marketplace/order/order_email_exclude_channels</config_path>
+                <can_be_empty>1</can_be_empty>
+                <comment>Orders from the selected channels are imported without the order e-mail. Leave empty to send it for every channel.</comment>
+                <depends>
+                    <field id="order_email">1</field>
+                </depends>
+            </field>
             <field id="invoice_order" translate="label" type="select" sortOrder="43" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>Create an invoice for the order</label>
                 <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
@@ -111,6 +121,17 @@
                 <comment>Enable if you want to send the invoice from Magento for Marketplace orders.></comment>
                 <depends>
                     <field id="invoice_order">1</field>
+                </depends>
+            </field>
+            <field id="invoice_order_email_exclude_channels" translate="label comment" type="multiselect" sortOrder="44.5" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                <label>Do not send the invoice e-mail for these channels</label>
+                <source_model>Magmodules\Channable\Model\Config\Source\Channels</source_model>
+                <config_path>magmodules_channable_marketplace/order/invoice_order_email_exclude_channels</config_path>
+                <can_be_empty>1</can_be_empty>
+                <comment>Orders from the selected channels still get their invoice, but it is not e-mailed. Leave empty to send it for every channel.</comment>
+                <depends>
+                    <field id="invoice_order">1</field>
+                    <field id="invoice_order_email">1</field>
                 </depends>
             </field>
             <field id="use_custom_status" translate="label" type="select" sortOrder="45" showInDefault="1" showInWebsite="1" showInStore="0">

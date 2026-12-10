@@ -197,6 +197,36 @@ class OrderRepository extends ReturnsRepository implements OrderInterface
     /**
      * @inheritDoc
      */
+    public function getOrderEmailExcludedChannels(?int $storeId = null): array
+    {
+        return $this->getMultiselectValue(self::XML_PATH_SEND_ORDER_EMAIL_EXCLUDE, $storeId);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getInvoiceEmailExcludedChannels(?int $storeId = null): array
+    {
+        return $this->getMultiselectValue(self::XML_PATH_SEND_INVOICE_EXCLUDE, $storeId);
+    }
+
+    /**
+     * Multiselect fields are stored as a comma separated string
+     *
+     * @param string $path
+     * @param int|null $storeId
+     * @return string[]
+     */
+    private function getMultiselectValue(string $path, ?int $storeId = null): array
+    {
+        $values = array_map('trim', explode(',', (string)$this->getStoreValue($path, $storeId)));
+
+        return array_values(array_filter($values, 'strlen'));
+    }
+
+    /**
+     * @inheritDoc
+     */
     public function updateOrderStatusAfterImport(?int $storeId = null): bool
     {
         return $this->isSetFlag(self::XML_PATH_USE_CUSTOM_STATUS, $storeId);

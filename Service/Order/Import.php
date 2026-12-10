@@ -54,6 +54,7 @@ class Import
     private Shipping\SetShippingMethod $setShippingMethod;
     private Process\CreateInvoice $createInvoice;
     private Process\SendOrderEmail $sendOrderEmail;
+    private Process\EmailChannelFilter $emailChannelFilter;
     private Process\CreateShipment $createShipment;
     private Process\AddPaymentData $addPaymentData;
     private Process\GetCustomIncrementId $getCustomIncrementId;
@@ -76,6 +77,7 @@ class Import
         Shipping\SetShippingMethod $setShippingMethod,
         Shipping\GetDescription $getShippingDescription,
         Process\SendOrderEmail $sendOrderEmail,
+        Process\EmailChannelFilter $emailChannelFilter,
         Process\CreateInvoice $createInvoice,
         Process\CreateShipment $createShipment,
         Process\AddPaymentData $addPaymentData,
@@ -99,6 +101,7 @@ class Import
         $this->setShippingMethod = $setShippingMethod;
         $this->getShippingDescription = $getShippingDescription;
         $this->sendOrderEmail = $sendOrderEmail;
+        $this->emailChannelFilter = $emailChannelFilter;
         $this->createInvoice = $createInvoice;
         $this->createShipment = $createShipment;
         $this->addPaymentData = $addPaymentData;
@@ -194,7 +197,7 @@ class Import
             }
 
             $this->addPaymentData->execute($order, $orderData, $lvbOrder);
-            $this->afterOrderImport($order, $storeId, $lvbOrder);
+            $this->afterOrderImport($order, $storeId, $lvbOrder, (string)($orderData['channel_name'] ?? ''));
             $this->setChannableOrderImportSuccess($channableOrder, $order);
             $this->orderRepository->save($order);
 
@@ -331,16 +334,22 @@ class Import
      * @param OrderInterface $order
      * @param int $storeId
      * @param bool $lvbOrder
+     * @param string $channelName
      * @return void
      */
-    private function afterOrderImport(OrderInterface $order, int $storeId, bool $lvbOrder)
+    private function afterOrderImport(OrderInterface $order, int $storeId, bool $lvbOrder, string $channelName)
     {
         try {
-            if ($this->configProvider->sendOrderEmailOnImport($storeId)) {
+            if ($this->configProvider->sendOrderEmailOnImport($storeId)
+                && $this->emailChannelFilter->isOrderEmailAllowed($channelName, $storeId)
+            ) {
                 $this->sendOrderEmail->execute($order);
             }
             if ($this->configProvider->autoInvoiceOrderOnImport($storeId)) {
-                $this->createInvoice->execute($order);
+                $this->createInvoice->execute(
+                    $order,
+                    $this->emailChannelFilter->isInvoiceEmailAllowed($channelName, $storeId)
+                );
             }
             if ($lvbOrder && $this->configProvider->autoShipLvbOrders($storeId)) {
                 $this->createShipment->execute($order, self::LVB_AUTO_SHIP_MESSAGE);

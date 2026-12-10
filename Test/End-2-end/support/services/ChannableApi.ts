@@ -633,6 +633,24 @@ export default class ChannableApi extends BaseApi {
   }
 
   /**
+   * Get the full Magento order (including its status histories) by increment ID (via REST API).
+   */
+  async getOrder(baseURL: string, orderIncrementId: string): Promise<any> {
+    const token = process.env.admin_token;
+    const orderId = await this.getOrderEntityId(baseURL, orderIncrementId);
+
+    const response = await fetch(`${baseURL}rest/all/V1/orders/${orderId}`, {
+      headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
+    });
+
+    if (!response.ok) {
+      throw new Error(`Order ${orderIncrementId} not found: ${response.status}`);
+    }
+
+    return response.json();
+  }
+
+  /**
    * Ship an order through the Magento REST API (POST /V1/order/:id/ship).
    *
    * An ERP supplies its own delivery note number through the channable_delivery_bill_id

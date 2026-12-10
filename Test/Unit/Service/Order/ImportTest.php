@@ -137,6 +137,7 @@ class ImportTest extends TestCase
             $this->createMock(Shipping\SetShippingMethod::class),
             $this->createMock(Shipping\GetDescription::class),
             $this->createMock(Process\SendOrderEmail::class),
+            $this->createMock(Process\EmailChannelFilter::class),
             $this->createMock(Process\CreateInvoice::class),
             $this->createMock(Process\CreateShipment::class),
             $this->createMock(Process\AddPaymentData::class),

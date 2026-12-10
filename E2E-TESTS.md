@@ -137,3 +137,13 @@ Each test imports an order through the Channable webhook into the same store vie
 71. Channel without a row keeps the generic prefix — a bol order starts with CHAN-
 72. Empty table keeps the generic prefix for every channel
 73. Row added in the admin is saved, shown again and applied on import — table filled through Stores > Configuration, reloaded, then used for an order
+
+## E-mails per Channel (`tests/order/email-channels.spec.ts`)
+
+With the order e-mail, auto-invoice and invoice e-mail enabled, each test imports an order for a specific channel and checks through the order comments which e-mails went out. The invoice itself must always be created.
+
+74. No channels selected — order and invoice e-mail are both sent
+75. Channel selected for the invoice e-mail — invoice is created but not e-mailed, order e-mail is sent
+76. Other channel than the selected ones — invoice e-mail is still sent
+77. Channel selected for the order e-mail — order e-mail is not sent, invoice e-mail is
+78. Channel selected for both, name in different casing — neither e-mail is sent

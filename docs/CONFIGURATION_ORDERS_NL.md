@@ -72,6 +72,10 @@ Of Magento's orderbevestigingse-mail naar marketplace klanten moet worden gestuu
 
 **Overweeg:** De meeste marketplaces sturen al hun eigen orderbevestigingen. Nog een e-mail vanuit Magento sturen kan klanten verwarren.
 
+#### Stuur de Order E-mail Niet voor Deze Kanalen
+
+Alleen zichtbaar als de order e-mail aan staat. Orders van de kanalen die u hier selecteert worden geïmporteerd zonder order e-mail, alle andere kanalen blijven hem ontvangen. Laat leeg om hem voor elk kanaal te versturen.
+
 #### Maak een Factuur voor de Order
 
 Maakt automatisch een factuur aan wanneer de order wordt geïmporteerd. Dit verandert ook de orderstatus van "In afwachting" naar "In behandeling."
@@ -83,6 +87,12 @@ Maakt automatisch een factuur aan wanneer de order wordt geïmporteerd. Dit vera
 #### Stuur Factuur E-mail naar Klant
 
 Wanneer facturen automatisch worden aangemaakt, of de factuur ook naar de klant moet worden ge-e-maild.
+
+#### Stuur de Factuur E-mail Niet voor Deze Kanalen
+
+Alleen zichtbaar als de factuur e-mail aan staat. Orders van de kanalen die u hier selecteert krijgen nog steeds hun factuur in Magento, maar die wordt niet gemaild. Laat leeg om hem voor elk kanaal te versturen.
+
+**Voorbeeld:** een marketplace die uw facturen via Peppol ontvangt heeft de PDF uit Magento niet ook nog nodig. Selecteer dat kanaal hier en laat de factuur e-mail voor de andere kanalen aan staan.
 
 #### Gebruik Niet-Standaard Orderstatus
 

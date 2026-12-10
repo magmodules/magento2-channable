@@ -139,3 +139,7 @@
 "Order ID Prefix per Channel","Order ID Prefix per Channel"
 "Prefix","Prefix"
 "Optional. Set a different prefix for specific channels, for example ""SPT-"" for Spartoo. Channels without a row use the Order ID Prefix above.","Optional. Set a different prefix for specific channels, for example ""SPT-"" for Spartoo. Channels without a row use the Order ID Prefix above."
+"Do not send the order e-mail for these channels","Do not send the order e-mail for these channels"
+"Do not send the invoice e-mail for these channels","Do not send the invoice e-mail for these channels"
+"Orders from the selected channels are imported without the order e-mail. Leave empty to send it for every channel.","Orders from the selected channels are imported without the order e-mail. Leave empty to send it for every channel."
+"Orders from the selected channels still get their invoice, but it is not e-mailed. Leave empty to send it for every channel.","Orders from the selected channels still get their invoice, but it is not e-mailed. Leave empty to send it for every channel."
