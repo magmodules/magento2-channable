@@ -2,7 +2,7 @@
 
 Browser- and API-based end-to-end tests for the Channable module, powered by [Playwright](https://playwright.dev/). Tests run against a real Magento instance: orders are submitted through the Channable webhook endpoints and the resulting Magento state is verified through the admin panel, the REST API and the module's own webhooks.
 
-Tests run automatically on release tags, pull requests and when the `run_e2e_tests` label is added, and can be triggered manually through GitHub Actions. The CI environment spins up a Dockerized Magento instance with sample data, configures the module and runs the full suite.
+Tests run automatically on release pull requests and when the `run_e2e_tests` label is added to a pull request, and can be triggered manually through GitHub Actions. The CI environment spins up a Dockerized Magento instance with sample data, configures the module and runs the full suite.
 
 ## Cross-Border Tax (`tests/order/cross-border-tax.spec.ts`)
 
@@ -147,3 +147,29 @@ With the order e-mail, auto-invoice and invoice e-mail enabled, each test import
 76. Other channel than the selected ones — invoice e-mail is still sent
 77. Channel selected for the order e-mail — order e-mail is not sent, invoice e-mail is
 78. Channel selected for both, name in different casing — neither e-mail is sent
+
+## Same Order Offered Twice (`tests/order/duplicate-import.spec.ts`)
+
+Channable offers an order again whenever it receives an error, also when the order was in fact placed. These tests push the same Channable order more than once and check which Magento order comes back.
+
+79. Repeated push in the same store — the existing order is returned, no second order is created
+80. Same Channable order in a second store view — imported there as a separate order
+
+## Stock Movement on LVB Orders (`tests/order/lvb-stock.spec.ts`)
+
+An FBB/LVB order is shipped by the marketplace, so its stock was never in the shop's warehouse. These tests import a shipped order and compare the stock of the product before and after.
+
+81. "Disregard stock for FBB/LVB Orders" enabled — stock stays the same
+82. Setting disabled — stock is deducted
+
+## Feed Filters (`tests/feed/feed-filters.spec.ts`)
+
+Each test sets a feed filter and checks which products the feed still returns.
+
+83. Greater-than filter on `entity_id` is applied
+84. Less-than-or-equal filter on `entity_id` is applied
+85. Filter on `attribute_set_id` is applied
+
+## Image Attributes in the Feed (`tests/feed/image-attributes.spec.ts`)
+
+86. A cleared image attribute leaves the feed field empty

@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.26.0]
+
+**Features:**
+* Set a different Order ID prefix per channel, next to the general prefix.
+* Leave channels out of the order e-mail and the invoice e-mail, for marketplaces that receive their documents another way. The invoice is still created.
+
+**Improvements:**
+* Extra safeguard on the order import: a repeated request for an order that is already in Magento returns that order.
+* The version check reports that the update information could not be retrieved, instead of failing.
+* Added a troubleshooting guide to the documentation and corrected the links to the help pages.
+
+**Bugfixes:**
+* Re-process in the Processed Returns grid links a return to its order once that order is in Magento, and reports how many returns were linked.
+* A bundle that a marketplace splits over several order lines keeps the right quantities on its child items.
+* A feed filter on a select attribute also applies when the first option in the list is chosen.
+* Order and return data from marketplaces is shown as plain text in the admin grids and pop-ups.
+* Installing Magento with the module enabled completes when the shop has no store view yet.
+* The logo in the configuration tab keeps a fixed height.
+
+**Tests:**
+* 146 unit tests and 87 end-to-end tests on Magento 2.4.7 and 2.4.9.
+
+**Minimum requirements:**
+* Magento 2.4.x
+* PHP 8.1 to 8.5
+
 ## [1.25.0]
 
 **Features:**
