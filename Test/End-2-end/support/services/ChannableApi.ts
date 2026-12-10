@@ -468,6 +468,13 @@ export default class ChannableApi extends BaseApi {
   }
 
   /**
+   * Source quantity MSI holds for a product, or null when there is no database access.
+   */
+  getSourceQty(productId: number): number | null {
+    return this.db ? this.db.getSourceQty(productId) : null;
+  }
+
+  /**
    * Set stock status and quantity for a product by SKU.
    */
   async setStockStatus(baseURL: string, sku: string, qty: number, inStock: boolean): Promise<void> {
