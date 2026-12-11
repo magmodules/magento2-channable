@@ -47,6 +47,7 @@ async function resetOrderConfig(baseURL: string): Promise<void> {
     [`${CONFIG_BASE}/invoice_order`]: '0',
     [`${CONFIG_BASE}/channel_orderid`]: '0',
     [`${CONFIG_BASE}/orderid_prefix`]: '',
+    [`${CONFIG_BASE}/orderid_prefix_channel`]: '',
     [`${CONFIG_BASE}/orderid_alphanumeric`]: '0',
     [`${CONFIG_BASE}/lvb`]: '0',
     [`${CONFIG_BASE}/lvb_ship`]: '0',

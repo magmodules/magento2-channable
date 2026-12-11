@@ -2,7 +2,7 @@
 
 Browser- and API-based end-to-end tests for the Channable module, powered by [Playwright](https://playwright.dev/). Tests run against a real Magento instance: orders are submitted through the Channable webhook endpoints and the resulting Magento state is verified through the admin panel, the REST API and the module's own webhooks.
 
-Tests run automatically on release tags, pull requests and when the `run_e2e_tests` label is added, and can be triggered manually through GitHub Actions. The CI environment spins up a Dockerized Magento instance with sample data, configures the module and runs the full suite.
+Tests run automatically on release pull requests and when the `run_e2e_tests` label is added to a pull request, and can be triggered manually through GitHub Actions. The CI environment spins up a Dockerized Magento instance with sample data, configures the module and runs the full suite.
 
 ## Cross-Border Tax (`tests/order/cross-border-tax.spec.ts`)
 
@@ -111,3 +111,65 @@ Validates that the product feed endpoint returns valid data and handles configur
 ## Item Updates (`tests/order/item-save.spec.ts`)
 
 62. Saving a product in the admin does not cause a constraint violation on `channable_items`
+
+## Bundle On Several Order Lines (`tests/order/bundle-split-lines.spec.ts`)
+
+A marketplace can split one product over several order lines, two lines with quantity 1 instead of one line with quantity 2. Magento merges those lines into one item. These tests import a fixed bundle with two children and verify in `sales_order_item` that the children end up with the same quantity as the bundle.
+
+63. One line with quantity 2 — bundle 2, each child 2
+64. Two lines with quantity 1 — bundle 2, each child 2
+65. Four lines with quantity 2 + 1 + 1 + 1 — bundle 5, each child 5
+
+## Grid Escaping (`tests/admin/grid-escaping.spec.ts`)
+
+Order and return data comes from marketplace buyers and is shown in admin grid cells that render HTML. Each test submits a payload with markup in every text field and verifies the grid shows it as plain text.
+
+66. Returns grid — markup in the reason, comment, item and order number is shown as text and does not run
+67. Orders grid — markup in the customer, address and product data is shown as text and does not run
+
+## Order ID Prefix per Channel (`tests/order/order-id-prefix.spec.ts`)
+
+Each test imports an order through the Channable webhook into the same store view and checks the prefix of the Magento order number against the channel the order came from.
+
+68. Channel with a row gets its own prefix — a Spartoo order starts with SPT-
+69. Second channel in the same store view gets its own prefix — a Decathlon order starts with DEC-
+70. Channel name is matched case-insensitively — "Spartoo" still gets SPT-
+71. Channel without a row keeps the generic prefix — a bol order starts with CHAN-
+72. Empty table keeps the generic prefix for every channel
+73. Row added in the admin is saved, shown again and applied on import — table filled through Stores > Configuration, reloaded, then used for an order
+
+## E-mails per Channel (`tests/order/email-channels.spec.ts`)
+
+With the order e-mail, auto-invoice and invoice e-mail enabled, each test imports an order for a specific channel and checks through the order comments which e-mails went out. The invoice itself must always be created.
+
+74. No channels selected — order and invoice e-mail are both sent
+75. Channel selected for the invoice e-mail — invoice is created but not e-mailed, order e-mail is sent
+76. Other channel than the selected ones — invoice e-mail is still sent
+77. Channel selected for the order e-mail — order e-mail is not sent, invoice e-mail is
+78. Channel selected for both, name in different casing — neither e-mail is sent
+
+## Same Order Offered Twice (`tests/order/duplicate-import.spec.ts`)
+
+Channable offers an order again whenever it receives an error, also when the order was in fact placed. These tests push the same Channable order more than once and check which Magento order comes back.
+
+79. Repeated push in the same store — the existing order is returned, no second order is created
+80. Same Channable order in a second store view — imported there as a separate order
+
+## Stock Movement on LVB Orders (`tests/order/lvb-stock.spec.ts`)
+
+An FBB/LVB order is shipped by the marketplace, so its stock was never in the shop's warehouse. These tests import a shipped order and compare the stock of the product before and after.
+
+81. "Disregard stock for FBB/LVB Orders" enabled — stock stays the same
+82. Setting disabled — stock is deducted
+
+## Feed Filters (`tests/feed/feed-filters.spec.ts`)
+
+Each test sets a feed filter and checks which products the feed still returns.
+
+83. Greater-than filter on `entity_id` is applied
+84. Less-than-or-equal filter on `entity_id` is applied
+85. Filter on `attribute_set_id` is applied
+
+## Image Attributes in the Feed (`tests/feed/image-attributes.spec.ts`)
+
+86. A cleared image attribute leaves the feed field empty

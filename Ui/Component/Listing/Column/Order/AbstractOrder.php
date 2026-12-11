@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace Magmodules\Channable\Ui\Component\Listing\Column\Order;
 
+use Magento\Framework\Escaper;
 use Magento\Framework\Serialize\Serializer\Json as SerializerJson;
 use Magento\Framework\View\Element\UiComponent\ContextInterface;
 use Magento\Framework\View\Element\UiComponentFactory;
@@ -24,8 +25,14 @@ class AbstractOrder extends Column
     public $json;
 
     /**
+     * @var Escaper
+     */
+    private $escaper;
+
+    /**
      * Customer constructor.
      * @param SerializerJson $json
+     * @param Escaper $escaper
      * @param ContextInterface $context
      * @param UiComponentFactory $uiComponentFactory
      * @param array $components
@@ -33,12 +40,14 @@ class AbstractOrder extends Column
      */
     public function __construct(
         SerializerJson $json,
+        Escaper $escaper,
         ContextInterface $context,
         UiComponentFactory $uiComponentFactory,
         array $components = [],
         array $data = []
     ) {
         $this->json = $json;
+        $this->escaper = $escaper;
         parent::__construct(
             $context,
             $uiComponentFactory,
@@ -58,11 +67,22 @@ class AbstractOrder extends Column
         return implode(
             ' ',
             [
-                $data['first_name'] ?? '-',
-                $data['middle_name'] ?? '',
-                $data['last_name'] ?? '-',
+                $this->escape($data['first_name'] ?? '-'),
+                $this->escape($data['middle_name'] ?? ''),
+                $this->escape($data['last_name'] ?? '-'),
             ]
         );
+    }
+
+    /**
+     * Escape a value for output in a grid cell that renders HTML
+     *
+     * @param mixed $value
+     * @return string
+     */
+    public function escape($value): string
+    {
+        return is_scalar($value) ? (string)$this->escaper->escapeHtml((string)$value) : '';
     }
 
     /**
@@ -80,8 +100,8 @@ class AbstractOrder extends Column
             }
             $formatted .= sprintf(
                 '<tr><td>%s</td><td>%s</td></tr>',
-                str_replace('_', ' ', ucfirst((string)$key)),
-                $value
+                $this->escape(str_replace('_', ' ', ucfirst((string)$key))),
+                $this->escape($value)
             );
         }
 
@@ -102,7 +122,7 @@ class AbstractOrder extends Column
         }
 
         $price = number_format((float)$data['total'], 2, ',', '.');
-        return sprintf('%s %s', $data['currency'], $price);
+        return sprintf('%s %s', $this->escape($data['currency']), $price);
     }
 
     /**
@@ -117,6 +137,6 @@ class AbstractOrder extends Column
             return '--';
         }
 
-        return sprintf('%sx %s', $product['quantity'], $product['title']);
+        return sprintf('%sx %s', $this->escape($product['quantity']), $this->escape($product['title']));
     }
 }

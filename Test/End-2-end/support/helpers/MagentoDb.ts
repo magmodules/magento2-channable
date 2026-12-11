@@ -110,6 +110,25 @@ export class MagentoDb {
   /**
    * Get a category entity_id by its name. Returns the ID string or null.
    */
+  /**
+   * Source quantity for a product, as MSI holds it. This is the number the source deduction
+   * writes to when an order is placed, so it is the one that shows whether a deduction happened.
+   */
+  getSourceQty(productId: number): number | null {
+    const out = this.query(`
+      $stmt = $pdo->prepare(
+        "SELECT si.quantity FROM inventory_source_item si
+         JOIN catalog_product_entity e ON e.sku = si.sku
+         WHERE e.entity_id = ? ORDER BY si.source_item_id LIMIT 1"
+      );
+      $stmt->execute([${productId}]);
+      $row = $stmt->fetch(PDO::FETCH_ASSOC);
+      echo $row ? $row['quantity'] : 'not_found';
+    `).trim();
+
+    return out === 'not_found' ? null : parseFloat(out);
+  }
+
   getCategoryIdByName(name: string): string | null {
     const b64Name = Buffer.from(name).toString('base64');
     const result = this.query(`

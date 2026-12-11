@@ -1,9 +1,15 @@
 name: Adobe Marketplace Release
 
-# Submits a new version of an existing Marketplace package to the EQP technical review.
+# Submits a new version of an existing Marketplace package to both EQP reviews, technical and
+# marketing. A package is only listed once it has passed both.
 # - Module name comes from registration.php, SKU + version from composer.json (no per-module config).
-# - Documentation artifacts and version compatibility are reused from the previous version,
+# - Documentation artifacts and version compatibility are reused from the previous version, and
+#   each marketing field (text, categories, prices, media) from the newest version that carries it,
 #   so the very first version of a package must be submitted manually in the Developer Portal.
+# - A field no earlier version carries makes the marketing review wait: the technical review is
+#   still requested, the run warns, and the marketing side is finished in the Developer Portal.
+# - A dry run reads EQP and logs the version list, where each marketing field comes from and the
+#   prices it would send; it uploads and submits nothing.
 # - Requires org secrets MARKETPLACE_APP_ID / MARKETPLACE_APP_SECRET (production) and
 #   MARKETPLACE_SANDBOX_APP_ID / MARKETPLACE_SANDBOX_APP_SECRET (sandbox).
 
@@ -71,13 +77,13 @@ jobs:
           rm -rf .github Test Tests test tests docs node_modules
           rm -f .gitignore .gitattributes .editorconfig \
                 phpstan.neon phpstan.neon.dist phpcs.xml phpcs.xml.dist phpunit.xml phpunit.xml.dist \
-                E2E-TESTS.md package.json package-lock.json playwright.config.ts
+                E2E-TESTS.md TESTING.md package.json package-lock.json playwright.config.ts
           zip -qr "$GITHUB_WORKSPACE/$ZIP_NAME" .
 
       - name: Verify zip contents
         run: |
           LIST=$(unzip -Z1 "$ZIP_NAME")
-          BAD=$(echo "$LIST" | grep -E '(^|/)\.|^(\.github|Test|Tests|test|tests|docs|node_modules)/|^(phpstan\.neon(\.dist)?|phpcs\.xml(\.dist)?|phpunit\.xml(\.dist)?|E2E-TESTS\.md|package(-lock)?\.json|playwright\.config\.ts)$' || true)
+          BAD=$(echo "$LIST" | grep -E '(^|/)\.|^(\.github|Test|Tests|test|tests|docs|node_modules)/|^(phpstan\.neon(\.dist)?|phpcs\.xml(\.dist)?|phpunit\.xml(\.dist)?|E2E-TESTS\.md|TESTING\.md|package(-lock)?\.json|playwright\.config\.ts)$' || true)
           if [ -n "$BAD" ]; then
             echo "::error::Forbidden files in $ZIP_NAME:"
             echo "$BAD"
@@ -96,7 +102,6 @@ jobs:
           path: ${{ env.ZIP_NAME }}
 
       - name: Get EQP session token
-        if: env.DRY_RUN != 'true'
         env:
           APP_ID: ${{ env.EQP_ENV == 'production' && secrets.MARKETPLACE_APP_ID || secrets.MARKETPLACE_SANDBOX_APP_ID }}
           APP_SECRET: ${{ env.EQP_ENV == 'production' && secrets.MARKETPLACE_APP_SECRET || secrets.MARKETPLACE_SANDBOX_APP_SECRET }}
@@ -112,26 +117,84 @@ jobs:
           echo "EQP_TOKEN=$UST" >> "$GITHUB_ENV"
 
       - name: Load previous version
-        if: env.DRY_RUN != 'true'
         run: |
           ENCODED_SKU=$(jq -rn --arg s "$SKU" '$s|@uri')
-          RESPONSE=$(curl -sS --fail-with-body \
-            -H "Authorization: Bearer $EQP_TOKEN" \
-            "$EQP_BASE_URL/rest/v1/products/packages/skus/$ENCODED_SKU")
-          PACKAGES=$(jq 'if type == "array" then . else [.] end' <<<"$RESPONSE")
+          # This API pages at 20 records and returns the oldest first, so one call answers with the
+          # oldest twenty versions of the sku and nothing else, which for a long-lived extension are
+          # all versions already removed from the store. Reading only that page carries an old price
+          # and old screenshots into today's release.
+          PACKAGES='[]'
+          OFFSET=0
+          while :; do
+            PAGE=$(curl -sS --fail-with-body \
+              -H "Authorization: Bearer $EQP_TOKEN" \
+              -G "$EQP_BASE_URL/rest/v1/products/packages/skus/$ENCODED_SKU" \
+              --data-urlencode "offset=$OFFSET" --data-urlencode "limit=20" \
+              | jq 'if type == "array" then . else [.] end')
+            COUNT=$(jq 'length' <<<"$PAGE")
+            [ "$COUNT" -gt 0 ] || break
+            PACKAGES=$(jq -c -s 'add' <(echo "$PACKAGES") <(echo "$PAGE"))
+            [ "$COUNT" -ge 20 ] || break
+            OFFSET=$((OFFSET + COUNT))
+            [ "$OFFSET" -lt 500 ] || { echo "::warning::$SKU has more than 500 versions, stopping"; break; }
+          done
+          # A page that ignores offset repeats itself; de-duplicate on version so a stuck page
+          # cannot be mistaken for more versions.
+          PACKAGES=$(jq -c 'unique_by(.version)' <<<"$PACKAGES")
+          echo "Versions on EQP: $(jq 'length' <<<"$PACKAGES")"
 
-          if jq -e --arg v "$VERSION" 'any(.[]; .version == $v)' <<<"$PACKAGES" >/dev/null; then
-            echo "::error::Version $VERSION of $SKU is already submitted"
-            exit 1
+          # A version that failed Adobe's review stays listed under the SKU. That one may be
+          # submitted again (the submit step updates it in place); a version in review or
+          # released may not.
+          SAME=$(jq -c --arg v "$VERSION" '[.[] | select(.version == $v)] | sort_by(.created_at) | last // empty' <<<"$PACKAGES")
+          if [ -n "$SAME" ]; then
+            OVERALL=$(jq -r '.eqp_status.overall // "unknown"' <<<"$SAME")
+            case "$OVERALL" in
+              # eqp_status.overall, as the API spells it: a version in the store reads
+              # "released_to_store", and one that passed both reviews and waits for its launch
+              # date reads "approved". Neither takes another submit (code 1211).
+              released|released_to_store|approved|in_progress|submitted|queued)
+                # A dry run submits nothing, so it keeps going and shows what it would have sent.
+                if [ "$DRY_RUN" = "true" ]; then
+                  echo "::warning::Version $VERSION of $SKU is already submitted (status: $OVERALL); a real run would stop here"
+                else
+                  echo "::error::Version $VERSION of $SKU is already submitted (status: $OVERALL)"
+                  exit 1
+                fi
+                ;;
+              *)
+                echo "::warning::Version $VERSION of $SKU exists with status '$OVERALL'; it will be resubmitted"
+                ;;
+            esac
           fi
 
-          LATEST=$(jq 'sort_by(.created_at) | last' <<<"$PACKAGES")
+          LATEST=$(jq --arg v "$VERSION" '[.[] | select(.version != $v)] | sort_by(.created_at) | last' <<<"$PACKAGES")
           if [ "$LATEST" = "null" ]; then
             echo "::error::No previous version of $SKU found in $EQP_ENV; submit the first version manually in the Developer Portal"
             exit 1
           fi
 
           echo "Previous version: $(jq -r '.version' <<<"$LATEST")"
+
+          # The version that is in the store with an approved listing. A new version made from that
+          # submission takes the listing over as approved, which is what "Submit a New Version" in
+          # the Developer Portal does; see the submit step.
+          jq -c --arg v "$VERSION" '
+            [.[] | select(.version != $v and .eqp_status.overall == "released_to_store"
+                          and .eqp_status.marketing == "approved")]
+            | sort_by(.created_at) | last
+            | if . == null then empty else { submission_id, version, name } end
+          ' <<<"$PACKAGES" > "$RUNNER_TEMP/clone.json"
+          if [ -s "$RUNNER_TEMP/clone.json" ]; then
+            echo "Listing is taken over from: $(jq -r '"\(.version) (\(.submission_id))"' "$RUNNER_TEMP/clone.json")"
+          else
+            echo "No version of $SKU is in the store with an approved listing; the listing is submitted for review"
+          fi
+          # The package type is whatever the package already is on the Marketplace: "extension" for a
+          # module, "shared" for a package other modules depend on. Hardcoding "extension"
+          # submitted a shared package as a module.
+          jq -r '.type // "extension"' <<<"$LATEST" > "$RUNNER_TEMP/type.txt"
+          echo "Package type: $(cat "$RUNNER_TEMP/type.txt")"
           echo "Raw documentation_artifacts: $(jq -c '.documentation_artifacts' <<<"$LATEST")"
           echo "Raw version_compatibility: $(jq -c '.version_compatibility' <<<"$LATEST")"
 
@@ -156,11 +219,76 @@ jobs:
           ' <<<"$LATEST" > "$RUNNER_TEMP/docs.json"
 
           if [ "$(jq 'length' "$RUNNER_TEMP/docs.json")" = "0" ]; then
-            echo "::error::Could not read documentation artifacts from the previous version (see raw output above)"
-            exit 1
+            # A shared package carries no documentation on the Marketplace: user, installation
+            # and reference are all empty. A module always has at least one PDF.
+            if [ "$(cat "$RUNNER_TEMP/type.txt")" = "extension" ]; then
+              echo "::error::Could not read documentation artifacts from the previous version (see raw output above)"
+              exit 1
+            fi
+            echo "No documentation artifacts on the previous version; none are sent for a $(cat "$RUNNER_TEMP/type.txt")"
           fi
           echo "Documentation artifacts: $(cat "$RUNNER_TEMP/docs.json")"
           echo "Compatibility: $(cat "$RUNNER_TEMP/compat.json")"
+
+          # EQP has two review pipelines and a package has to pass both to be listed. Asking for the
+          # technical review alone on a version of its own leaves the marketing side in draft, where
+          # nobody at Adobe looks. The fields below are for that case only: a package without a
+          # version in the store, or an API that does not take the listing over. They are not sent
+          # when the new version already carries an approved listing, as sending them is a new
+          # marketing submission and puts an unchanged listing in the manual review queue.
+          #
+          # Every field is taken from the newest version that carries it, a released version
+          # outranking a draft, rather than the whole set from one version: the newest version that
+          # still has media can be years old, and its price then rolls back whatever was edited in
+          # the Developer Portal since. Media stays grouped, so a gallery is never half one version.
+          #
+          # media_artifacts is not shaped like documentation_artifacts: the icon is one file, the
+          # gallery is a list of them and the video urls are plain strings. Treating it as a map of
+          # single files drops the gallery and leaves an empty object behind.
+          jq -c --arg v "$VERSION" '
+            def media:
+              (.media_artifacts // {}) as $m
+              | {}
+              + (if ($m.icon_image | type) == "object" and $m.icon_image.file_upload_id != null
+                 then { icon_image: { file_upload_id: $m.icon_image.file_upload_id } } else {} end)
+              + (if ($m.gallery_images | type) == "array"
+                 then { gallery_images: [$m.gallery_images[]
+                        | select(type == "object" and .file_upload_id != null) | { file_upload_id }] }
+                 else {} end)
+              + (if ($m.video_urls | type) == "array" and ($m.video_urls | length) > 0
+                 then { video_urls: $m.video_urls } else {} end)
+              | with_entries(select(.value != null and (.value | if type == "array" then length > 0 else true end)));
+            def fields: ({ name, long_description, short_description, categories, license_type,
+                           custom_license_name, custom_license_url, pricing_model, prices,
+                           support_tiers, stability }
+                         | with_entries(select(.value != null and .value != "" and .value != [])));
+            [.[] | select(.version != $v)]
+            | sort_by(.eqp_status.overall == "released_to_store", .created_at)
+            | reduce .[] as $p ({};
+                . + ($p | fields | with_entries(.value |= { value: ., from: $p.version }))
+                  + (($p | media) as $m
+                     | if ($m | length) > 0 then { media_artifacts: { value: $m, from: $p.version } } else {} end))
+          ' <<<"$PACKAGES" > "$RUNNER_TEMP/source.json"
+
+          jq -c 'del(.media_artifacts) | with_entries(.value |= .value)' "$RUNNER_TEMP/source.json" > "$RUNNER_TEMP/marketing.json"
+          jq -c '.media_artifacts.value // {}' "$RUNNER_TEMP/source.json" > "$RUNNER_TEMP/media.json"
+          echo "Marketing fields per source version: $(jq -r '[to_entries[] | "\(.key)=\(.value.from)"] | join(" ")' "$RUNNER_TEMP/source.json")"
+          echo "Media artifacts: $(cat "$RUNNER_TEMP/media.json")"
+          echo "Prices: $(jq -c '.prices' "$RUNNER_TEMP/marketing.json")"
+
+          # Without these the marketing pipeline refuses the submission, and a half-submitted
+          # package is worse than one that is only waiting on the technical review: it reads as
+          # submitted while nothing is moving.
+          MARKETING_READY=1
+          for FIELD in name long_description categories license_type; do
+            jq -e --arg f "$FIELD" 'has($f)' "$RUNNER_TEMP/marketing.json" >/dev/null \
+              || { echo "::warning::No earlier version of $SKU carries $FIELD; marketing review will not be requested"; MARKETING_READY=0; }
+          done
+          jq -e '.icon_image.file_upload_id != null' "$RUNNER_TEMP/media.json" >/dev/null \
+            || { echo "::warning::No earlier version of $SKU carries an icon image; marketing review will not be requested"; MARKETING_READY=0; }
+          jq -e '(.gallery_images // []) | length > 0' "$RUNNER_TEMP/media.json" >/dev/null \
+            || { echo "::warning::No earlier version of $SKU carries gallery images; marketing review will not be requested"; MARKETING_READY=0; }
+          echo "MARKETING_READY=$MARKETING_READY" >> "$GITHUB_ENV"
 
       - name: Upload zip to EQP
         if: env.DRY_RUN != 'true'
@@ -208,24 +336,30 @@ jobs:
             | sed -e :a -e '/^[[:space:]]*$/{$d;N;ba' -e '}')
           [ -n "$NOTES" ] || { echo "::error::No release notes (release body empty and no CHANGELOG.md section for $VERSION)"; exit 1; }
 
+          PACKAGE_TYPE=$(cat "$RUNNER_TEMP/type.txt" 2>/dev/null || echo extension)
           PAYLOAD=$(jq -n \
             --arg sku "$SKU" \
+            --arg type "$PACKAGE_TYPE" \
             --arg version "$VERSION" \
             --arg notes "$NOTES" \
             --arg file_id "$FILE_UPLOAD_ID" \
             --slurpfile compat "$RUNNER_TEMP/compat.json" \
             --slurpfile docs "$RUNNER_TEMP/docs.json" \
+            --slurpfile marketing "$RUNNER_TEMP/marketing.json" \
+            --slurpfile media "$RUNNER_TEMP/media.json" \
+            --argjson ready "${MARKETING_READY:-0}" \
             '[{
-              action: { technical: "submit" },
-              type: "extension",
+              action: (if $ready == 1 then { technical: "submit", marketing: "submit" }
+                       else { technical: "submit" } end),
+              type: $type,
               platform: "M2",
               sku: $sku,
               version: $version,
               release_notes: $notes,
               artifact: { file_upload_id: $file_id },
-              version_compatibility: $compat[0],
-              documentation_artifacts: $docs[0]
-            }]')
+              version_compatibility: $compat[0]
+            } + (if ($docs[0] | length) > 0 then {documentation_artifacts: $docs[0]} else {} end)
+              + (if $ready == 1 then $marketing[0] + { media_artifacts: $media[0] } else {} end)]')
 
           # A failed earlier attempt can leave this version behind (e.g. as a draft): update that
           # submission instead of creating a duplicate. The API's sku/version filters are substring
@@ -237,14 +371,73 @@ jobs:
             | jq -c --arg sku "$SKU" --arg v "$VERSION" \
               '[(if type == "array" then . else [.] end)[] | select(.sku == $sku and .version == $v)]
                | sort_by(.created_at) | last // empty')
+          # A version made from the submission that is in the store takes over its listing
+          # (description, media, prices, documentation) with the marketing review already passed.
+          # That is the request the Developer Portal sends for "Submit a New Version": the version
+          # and the submission id of the live one, no marketing fields and no action. Read off the
+          # portal on 2026-11-27: the answer is a new submission with technical "draft" and
+          # marketing "approved". Sending the marketing fields again instead, with a marketing
+          # submit, made every release wait on a manual review of a listing nobody had changed.
+          if [ -z "$EXISTING" ] && [ -s "$RUNNER_TEMP/clone.json" ]; then
+            FROM_ID=$(jq -r '.submission_id' "$RUNNER_TEMP/clone.json")
+            CLONE=$(jq -n \
+              --arg sku "$SKU" \
+              --arg type "$PACKAGE_TYPE" \
+              --arg version "$VERSION" \
+              --slurpfile from "$RUNNER_TEMP/clone.json" \
+              '[{
+                version: $version,
+                requested_launch_date: null,
+                launch_on_approval: false,
+                name: $from[0].name,
+                sku: $sku,
+                platform: "M2",
+                short_description: "",
+                type: $type,
+                submission_id: $from[0].submission_id
+              }]')
+            CREATED=$(curl -sS -X POST "$EQP_BASE_URL/rest/v1/products/packages" \
+              -H "Authorization: Bearer $EQP_TOKEN" \
+              -H 'Content-Type: application/json' \
+              -d "$CLONE" || true)
+            NEW=$(jq -c --arg v "$VERSION" --arg from "$FROM_ID" \
+              '(if type == "array" then .[0] else . end)
+               | select(type == "object" and (.code | tostring) == "200" and .version == $v
+                        and (.submission_id // "") != "" and .submission_id != $from)' \
+              <<<"$CREATED" 2>/dev/null || true)
+            if [ -n "$NEW" ]; then
+              EXISTING="$NEW"
+              echo "Created $VERSION from submission $FROM_ID: $(jq -c '{submission_id, eqp_status}' <<<"$NEW")"
+            elif jq -e --arg from "$FROM_ID" \
+                '(if type == "array" then .[0] else . end) | (.code | tostring) == "200" and .submission_id == $from' \
+                <<<"$CREATED" >/dev/null 2>&1; then
+              # The answer names the live submission itself: the request was read as an update of
+              # the version in the store. Nothing may be sent on top of that.
+              echo "::error::EQP answered with the live submission $FROM_ID instead of a new one; check that version in the Developer Portal"
+              echo "$CREATED"
+              exit 1
+            else
+              echo "::warning::Could not create $VERSION from submission $FROM_ID; it is submitted as a version of its own"
+              echo "$CREATED"
+            fi
+          fi
+
           METHOD=POST
           if [ -n "$EXISTING" ]; then
             EXISTING_ID=$(jq -r '.submission_id' <<<"$EXISTING")
-            echo "Version $VERSION already exists as submission $EXISTING_ID, status: $(jq -c '.eqp_status' <<<"$EXISTING")"
-            echo "Updating and resubmitting it"
+            echo "Version $VERSION exists as submission $EXISTING_ID, status: $(jq -c '.eqp_status' <<<"$EXISTING")"
             METHOD=PUT
             PAYLOAD=$(jq --arg sid "$EXISTING_ID" 'map(. + {submission_id: $sid})' <<<"$PAYLOAD")
+            # An approved listing stays as it is: only the package goes in for review.
+            if [ "$(jq -r '.eqp_status.marketing // empty' <<<"$EXISTING")" = "approved" ]; then
+              echo "The listing of this version is approved; only the technical review is requested"
+              PAYLOAD=$(jq --slurpfile marketing "$RUNNER_TEMP/marketing.json" \
+                'map(reduce ($marketing[0] | keys[]) as $k (.; del(.[$k]))
+                     | del(.media_artifacts)
+                     | .action = { technical: "submit" })' <<<"$PAYLOAD")
+            fi
           fi
+          echo "Request: $METHOD $(jq -c '.[0] | { action, fields: (keys - ["action"]) }' <<<"$PAYLOAD")"
 
           RESPONSE=$(curl -sS --fail-with-body -X "$METHOD" "$EQP_BASE_URL/rest/v1/products/packages" \
             -H "Authorization: Bearer $EQP_TOKEN" \
@@ -258,6 +451,7 @@ jobs:
           fi
           echo "SUBMISSION_ID=$(jq -r '.[0].submission_id' <<<"$RESPONSE")" >> "$GITHUB_ENV"
           echo "EQP_STATUS=$(jq -r '.[0].eqp_status.overall // "submitted"' <<<"$RESPONSE")" >> "$GITHUB_ENV"
+          echo "REVIEWS=$(jq -r '.[0].eqp_status | "technical: \(.technical // "-"), marketing: \(.marketing // "-")"' <<<"$RESPONSE")" >> "$GITHUB_ENV"
 
       - name: Job summary
         if: always()
@@ -275,4 +469,5 @@ jobs:
             echo "| Zip | \`$ZIP_NAME\` |"
             echo "| Submission ID | \`${SUBMISSION_ID:-n/a}\` |"
             echo "| EQP Status | \`${EQP_STATUS:-n/a}\` |"
+            echo "| Reviews | \`${REVIEWS:-n/a}\` |"
           } >> "$GITHUB_STEP_SUMMARY"

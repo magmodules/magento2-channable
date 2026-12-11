@@ -35,6 +35,22 @@ export default class ChannableApi extends BaseApi {
   }
 
   /**
+   * POST a return to the Channable returns webhook endpoint.
+   */
+  async postReturn(baseURL: string, returnData: any, storeId: number = 1): Promise<any> {
+    const token = process.env.CHANNABLE_TOKEN;
+    const url = `${baseURL}channable/returns/hook?store=${storeId}&code=${token}`;
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(returnData),
+    });
+
+    return response.json();
+  }
+
+  /**
    * GET order status from the Channable webhook endpoint.
    */
   async getOrderStatus(baseURL: string, incrementId: string): Promise<any> {
@@ -468,6 +484,13 @@ export default class ChannableApi extends BaseApi {
   }
 
   /**
+   * Source quantity MSI holds for a product, or null when there is no database access.
+   */
+  getSourceQty(productId: number): number | null {
+    return this.db ? this.db.getSourceQty(productId) : null;
+  }
+
+  /**
    * Set stock status and quantity for a product by SKU.
    */
   async setStockStatus(baseURL: string, sku: string, qty: number, inStock: boolean): Promise<void> {
@@ -607,6 +630,24 @@ export default class ChannableApi extends BaseApi {
     if (!orderId) throw new Error(`Order not found: ${orderIncrementId}`);
 
     return String(orderId);
+  }
+
+  /**
+   * Get the full Magento order (including its status histories) by increment ID (via REST API).
+   */
+  async getOrder(baseURL: string, orderIncrementId: string): Promise<any> {
+    const token = process.env.admin_token;
+    const orderId = await this.getOrderEntityId(baseURL, orderIncrementId);
+
+    const response = await fetch(`${baseURL}rest/all/V1/orders/${orderId}`, {
+      headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
+    });
+
+    if (!response.ok) {
+      throw new Error(`Order ${orderIncrementId} not found: ${response.status}`);
+    }
+
+    return response.json();
   }
 
   /**

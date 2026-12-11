@@ -8,6 +8,48 @@ require([
     const moduleName = 'channable';
 
     /**
+     * Response data is text, never markup: log lines, test messages and version numbers come from the server as-is
+     */
+    function escapeHtml(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[char]);
+    }
+
+    /**
+     * The changelog is HTML written by Magmodules and fetched from version.magmodules.eu. Only the tags the
+     * changelog format uses survive; other elements are reduced to their text, scripts and the like are dropped,
+     * and no attribute gets through. A compromised version host then cannot run anything in the admin.
+     */
+    const CHANGELOG_TAGS = ['b', 'strong', 'i', 'em', 'u', 'br', 'p', 'ul', 'ol', 'li'],
+        CHANGELOG_DROP = ['script', 'style', 'template', 'iframe', 'object', 'embed', 'svg', 'math'];
+
+    function sanitizeChangelog(html) {
+        const body = new DOMParser().parseFromString(String(html == null ? '' : html), 'text/html').body;
+
+        const clean = (node) => {
+            Array.from(node.childNodes).forEach((child) => {
+                if (child.nodeType === Node.TEXT_NODE) {
+                    return;
+                }
+                if (child.nodeType !== Node.ELEMENT_NODE || CHANGELOG_DROP.includes(child.localName)) {
+                    child.remove();
+                    return;
+                }
+                if (!CHANGELOG_TAGS.includes(child.localName)) {
+                    child.replaceWith(document.createTextNode(child.textContent));
+                    return;
+                }
+                Array.from(child.attributes).forEach((attribute) => child.removeAttribute(attribute.name));
+                clean(child);
+            });
+        };
+        clean(body);
+
+        return body.innerHTML;
+    }
+
+    /**
      * @param{String} modalSelector - modal css selector.
      * @param{Object} options - modal options.
      */
@@ -79,8 +121,8 @@ require([
 
         tmpLogs(type, data) {
             return `<li class="mm-ui-result_${type}-item">
-                        <strong>${data.date}</strong>
-                        <p>${data.msg}</p>
+                        <strong>${escapeHtml(data.date)}</strong>
+                        <p>${escapeHtml(data.msg)}</p>
                     </li>`;
         },
 
@@ -100,7 +142,7 @@ require([
                             </svg>`;
 
             if (data.support_link) {
-                supportLinkHtml = `<a target="_blank" href="${data.support_link}"
+                supportLinkHtml = `<a target="_blank" href="${escapeHtml(data.support_link)}"
                                       class="mm-ui-icon__help-rounded">
                                         ${$.mage.__('More information')}
 
@@ -115,8 +157,8 @@ require([
                         <div>
                             <strong>${resultText}</strong>
                             <div>
-                                <p>${data.test}</p>
-                                <p><em>${resultMsg}</em></p>
+                                <p>${escapeHtml(data.test)}</p>
+                                <p><em>${escapeHtml(resultMsg)}</em></p>
                             </div>
                             ${supportLinkHtml}
                         </div>
@@ -129,7 +171,7 @@ require([
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0-10.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.75c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.75h-.152c-3.196 0-6.1-1.249-8.25-3.286zm0 13.036h.008v.008H12v-.008z" />
                             </svg>
-                            <span>${message}</span>       
+                            <span>${escapeHtml(message)}</span>       
                         </div>
                     </div>`;
         },
@@ -151,7 +193,7 @@ require([
                 if (this.isLastVersion(response.result.current_version, response.result.last_version)) {
                     resultClass = 'down';
                     resultText = $.mage.__('There is a new version available <span>(%1)</span> see <button type="button" id="mm-ui-button_changelog">changelog</button>.')
-                        .replace('%1', response.result.last_version.slice(1));
+                        .replace('%1', escapeHtml(response.result.last_version.slice(1)));
                 }
 
                 resultHTML = `<strong class="mm-ui-version mm-ui-icon__thumbs-${resultClass}">
@@ -185,10 +227,10 @@ require([
         changelog(response, $container) {
             let listHTML = Object.keys(response).map((version) => {
                 return `<li class="mm-ui-result_changelog-item">
-                            <b>${version}</b>
+                            <b>${escapeHtml(version)}</b>
                             <span class="mm-ui-divider">|</span>
-                            <b>${response[version].date}</b>
-                            <div>${response[version].changelog}</div>
+                            <b>${escapeHtml(response[version].date)}</b>
+                            <div>${sanitizeChangelog(response[version].changelog)}</div>
                         </li>`;
             });
 

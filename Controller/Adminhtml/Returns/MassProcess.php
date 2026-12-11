@@ -27,6 +27,9 @@ class MassProcess extends Action
      */
     const ADMIN_RESOURCE = 'Magmodules_Channable::returns_process';
 
+    private const LINKED = 'linked';
+    private const ORDER_MISSING = 'order_missing';
+
     /**
      * @var ReturnsRepository
      */
@@ -77,11 +80,15 @@ class MassProcess extends Action
     public function execute(): Redirect
     {
         try {
+            $linked = 0;
+            $orderMissing = 0;
             foreach ($this->getCollection() as $return) {
-                $this->process($return);
+                $result = $this->process($return);
+                $linked += (int)($result === self::LINKED);
+                $orderMissing += (int)($result === self::ORDER_MISSING);
             }
-            $this->messageManager->addSuccessMessage(__('Returns re-processed!'));
-        } catch (\Exception $e) {
+            $this->addResultMessages($linked, $orderMissing);
+        } catch (\Throwable $e) {
             $this->messageManager->addErrorMessage($e->getMessage());
         }
 
@@ -117,17 +124,55 @@ class MassProcess extends Action
     }
 
     /**
+     * Link a return that came in before its order to that order, once the order is in Magento
+     *
      * @param DataInterface $return
-     * @return void
+     * @return string|null one of the result constants, null when the return needs no linking
      * @throws LocalizedException
      */
-    private function process(DataInterface $return): void
+    private function process(DataInterface $return): ?string
     {
         $incrementId = $return->getMagentoIncrementId();
-        if ($incrementId && !$return->getMagentoOrderId()) {
-            $orderId = $this->importReturn->getMagentoOrder($incrementId);
-            $return->setMagentoOrderId($orderId);
-            $this->returnsRepository->save($return);
+        if (!$incrementId || $return->getMagentoOrderId()) {
+            return null;
+        }
+
+        $orderId = $this->importReturn->getOrderEntityIdByIncrementId($incrementId);
+        if ($orderId === null) {
+            return self::ORDER_MISSING;
+        }
+
+        $return->setMagentoOrderId($orderId);
+        $this->returnsRepository->save($return);
+
+        return self::LINKED;
+    }
+
+    /**
+     * Tell the admin what the action did, instead of reporting success regardless of the outcome
+     *
+     * @param int $linked
+     * @param int $orderMissing
+     * @return void
+     */
+    private function addResultMessages(int $linked, int $orderMissing): void
+    {
+        if ($linked > 0) {
+            $this->messageManager->addSuccessMessage(
+                __('%1 return(s) linked to the Magento order.', $linked)
+            );
+        }
+
+        if ($orderMissing > 0) {
+            $this->messageManager->addNoticeMessage(
+                __('%1 return(s) not linked: the order is not in Magento yet.', $orderMissing)
+            );
+        }
+
+        if ($linked === 0 && $orderMissing === 0) {
+            $this->messageManager->addNoticeMessage(
+                __('The selected returns are already linked to a Magento order.')
+            );
         }
     }
 }

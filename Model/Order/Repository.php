@@ -170,11 +170,14 @@ class Repository implements ChannableOrderRepository
             $channableOrder = $this->get((int)$channableOrderId);
             $channableOrder->setAttempts($channableOrder->getAttempts() + 1);
 
-            // Add some non-saved data back to orders array
-            $channableOrder['channable_channel_label'] = $orderData['channable_channel_label'];
-            $channableOrder['shipment_method'] = $orderData['shipment_method'];
-            $channableOrder['shipment_promise'] = $orderData['shipment_promise'];
-            $channableOrder['memo'] = $orderData['memo'];
+            // Add some non-saved data back to orders array. These are optional in the payload, and
+            // a missing one used to surface as a PHP warning that turned a repeated offer of the
+            // same order into an error response.
+            foreach (['channable_channel_label', 'shipment_method', 'shipment_promise', 'memo'] as $key) {
+                if (isset($orderData[$key])) {
+                    $channableOrder[$key] = $orderData[$key];
+                }
+            }
         } else {
             $orderData['attempts'] = 1;
             $orderData['store_id'] = $storeId;

@@ -92,10 +92,11 @@ class CreateInvoice
      * Create invoice for specific order
      *
      * @param OrderInterface $order
+     * @param bool $allowEmail false keeps the invoice e-mail back, whatever the setting says
      *
      * @throws LocalizedException
      */
-    public function execute(OrderInterface $order)
+    public function execute(OrderInterface $order, bool $allowEmail = true)
     {
         if ($order->canInvoice()) {
             $invoice = $this->invoiceService->prepareInvoice($order);
@@ -123,7 +124,9 @@ class CreateInvoice
             }
 
             $this->transaction->addObject($order)->save();
-            $this->sendInvoice($invoice, $order);
+            if ($allowEmail) {
+                $this->sendInvoice($invoice, $order);
+            }
             $this->eventManager->dispatch('sales_order_payment_pay', ['payment' => $order->getPayment(), 'invoice' => $invoice]);
         }
     }
