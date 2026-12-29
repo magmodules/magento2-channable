@@ -73,7 +73,8 @@ class Json extends Action
             return $result->setData([]);
         }
 
-        if ($token !== $this->generalHelper->getToken()) {
+        $expected = $this->generalHelper->getToken();
+        if ($expected === '' || !is_string($token) || !hash_equals($expected, $token)) {
             return $result->setData([]);
         }
 

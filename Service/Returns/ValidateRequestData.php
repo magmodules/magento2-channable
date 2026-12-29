@@ -69,7 +69,7 @@ class ValidateRequestData
             return $this->jsonResponse->execute('Token param missing in request');
         }
 
-        if ($code != $token) {
+        if (!hash_equals((string)$token, $code)) {
             return $this->jsonResponse->execute('Invalid token');
         }
 

@@ -72,7 +72,8 @@ class Preview extends Action
             return $this->rawResponse((string)__('Please enable extension and flush cache!'));
         }
 
-        if ($token !== $this->generalHelper->getToken()) {
+        $expected = $this->generalHelper->getToken();
+        if ($expected === '' || !is_string($token) || !hash_equals($expected, $token)) {
             return $this->rawResponse((string)__('Token invalid!'));
         }
 

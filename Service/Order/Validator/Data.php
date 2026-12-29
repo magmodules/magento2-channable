@@ -89,7 +89,7 @@ class Data
             return $this->jsonResponse('Token param missing in request');
         }
 
-        if ($code != $token) {
+        if (!hash_equals((string)$token, $code)) {
             return $this->jsonResponse('Invalid token');
         }
 

@@ -62,7 +62,7 @@ class Status extends Action
     {
         $token = $this->configProvider->getToken();
         $code = $this->getRequest()->getParam('code');
-        if ($token && $code && $code == $token) {
+        if ($token && is_string($code) && $code !== '' && hash_equals($token, $code)) {
             if ($incrementId = (string)$this->getRequest()->getParam('id')) {
                 $response = $this->orderStatusCollector->execute($incrementId);
             } else {

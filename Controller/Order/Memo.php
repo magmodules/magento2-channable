@@ -53,7 +53,7 @@ class Memo extends Action implements HttpPutActionInterface
         $token = $this->configProvider->getToken();
         $code = $request->getParam('code');
 
-        if (!$token || !$code || $code !== $token) {
+        if (!$token || !is_string($code) || $code === '' || !hash_equals($token, $code)) {
             $response = $this->dataValidator->jsonResponse('Unknown Token');
             return $this->resultJsonFactory->create()->setData($response);
         }
