@@ -75,7 +75,12 @@ class Data
             return $this->jsonResponse('Store param missing in request');
         }
 
-        if (!$this->configProvider->isOrderEnabled((int)$storeId)) {
+        try {
+            $enabled = $this->configProvider->isOrderEnabled((int)$storeId);
+        } catch (NoSuchEntityException $exception) {
+            $enabled = false;
+        }
+        if (!$enabled) {
             return $this->jsonResponse('Order import not enabled');
         }
 
@@ -84,7 +89,8 @@ class Data
             return $this->jsonResponse('Token not set in admin');
         }
 
-        $code = trim(preg_replace('/\s+/', '', (string)$request['code']));
+        $code = $request['code'] ?? '';
+        $code = is_scalar($code) ? trim(preg_replace('/\s+/', '', (string)$code)) : '';
         if (empty($code)) {
             return $this->jsonResponse('Token param missing in request');
         }

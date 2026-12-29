@@ -15,6 +15,7 @@ use Magmodules\Channable\Api\Log\RepositoryInterface as LogRepository;
 use Magmodules\Channable\Helper\General as GeneralHelper;
 use Magmodules\Channable\Helper\Preview as PreviewHelper;
 use Magmodules\Channable\Model\Generate as GenerateModel;
+use Magento\Framework\Exception\NoSuchEntityException;
 
 class Preview extends Action
 {
@@ -68,7 +69,7 @@ class Preview extends Action
             return $this->rawResponse((string)__('Params missing!'));
         }
 
-        if (!$this->generalHelper->getEnabled($storeId)) {
+        if (!$this->isEnabled($storeId)) {
             return $this->rawResponse((string)__('Please enable extension and flush cache!'));
         }
 
@@ -98,5 +99,20 @@ class Preview extends Action
         $result->setHeader('Expires', 'Thu, 01 Jan 1970 00:00:00 GMT', true);
         $result->setContents($content);
         return $result;
+    }
+
+    /**
+     * A store id that does not exist counts as a store where the feed is not enabled.
+     *
+     * @param int $storeId
+     * @return bool
+     */
+    private function isEnabled(int $storeId): bool
+    {
+        try {
+            return (bool)$this->generalHelper->getEnabled($storeId);
+        } catch (NoSuchEntityException $exception) {
+            return false;
+        }
     }
 }

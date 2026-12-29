@@ -11,6 +11,7 @@ use Magento\Framework\App\Helper\Context;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Framework\App\Cache\TypeListInterface as CacheTypeListInterface;
 use Magmodules\Channable\Helper\General as GeneralHelper;
+use Magento\Framework\Exception\NoSuchEntityException;
 
 /**
  * Class Item
@@ -204,7 +205,11 @@ class Item extends AbstractHelper
             return $this->jsonResponse('Store param missing in request');
         }
 
-        $enabled = $this->generalHelper->getEnabled($storeId);
+        try {
+            $enabled = $this->generalHelper->getEnabled($storeId);
+        } catch (NoSuchEntityException $exception) {
+            $enabled = false;
+        }
         if (empty($enabled)) {
             return $this->jsonResponse('Extension not enabled');
         }
@@ -214,7 +219,8 @@ class Item extends AbstractHelper
             return $this->jsonResponse('Token not set in admin');
         }
 
-        $code = trim(preg_replace('/\s+/', '', (string)$request->getParam('code')));
+        $code = $request->getParam('code');
+        $code = is_scalar($code) ? trim(preg_replace('/\s+/', '', (string)$code)) : '';
         if (empty($code)) {
             return $this->jsonResponse('Token param missing in request');
         }
