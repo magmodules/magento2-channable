@@ -301,7 +301,13 @@ Forces the use of legacy stock quantity, ignoring MSI reservations and salable q
 
 #### Include Inventory Sources
 
-When using MSI, this includes stock data per inventory source in your feed.
+When using MSI, this includes stock data per inventory source in your feed, in the field `inventory_source_items`. Only the sources assigned to the stock of the store's website are included. A source item that is set to Out of Stock, or that belongs to a disabled source, is exported with quantity 0.
+
+With **Enable Bundle Stock Calculation** on, bundles get this field too. The sources are walked in the priority order of the stock, and each source gets the bundles that can only be completed once that source is included. A bundle that needs one unit from a lower-priority source is counted under that source, so you can base a longer delivery time on it, the same way as for simple products.
+
+Example: a bundle of 1× A and 2× B, with A = 10 and B = 5 in the first source and A = 5 and B = 30 in the second. The first source alone completes 2 bundles (B limits it to 5 / 2), both sources together complete 15. The feed shows 2 for the first source and 13 for the second.
+
+Every component counts with the quantity it has on a source, also when its stock is not managed or backorders are allowed, the same as for the quantity of the bundle. A negative quantity on one source is settled against the other sources of that component, lowest priority first. A component that is set to out of stock makes the bundle unavailable, also when it still has a quantity. The quantities per source do not take reservations into account, for simple products and bundles alike.
 
 ### Delivery Time
 

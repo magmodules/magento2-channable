@@ -13,22 +13,18 @@ use Magmodules\Channable\Api\Config\RepositoryInterface as ConfigProvider;
 
 class InventoryData
 {
-
-    private ResourceConnection $resourceConnection;
-    private ConfigProvider $configProvider;
-
     private array $inventory = [];
     private array $inventorySourceItems = [];
     private array $reservation = [];
     private array $bundleParentSimpleRelation = [];
     private array $legacyInventory = [];
+    private array $sourceCodes = [];
 
     public function __construct(
-        ResourceConnection $resourceConnection,
-        ConfigProvider $configProvider
+        private readonly ResourceConnection $resourceConnection,
+        private readonly ConfigProvider $configProvider,
+        private readonly BundleSourceQty $bundleSourceQty
     ) {
-        $this->resourceConnection = $resourceConnection;
-        $this->configProvider = $configProvider;
     }
 
     /**
@@ -85,27 +81,49 @@ class InventoryData
     }
 
     /**
-     * Get Inventory Data by SKU and StockID
+     * Quantity per source for the given SKUs, limited to the sources linked to the stock.
+     *
+     * A source item that is set to out of stock, or that sits on a disabled source, is exported
+     * with quantity 0: Magento does not sell from it either. The source codes of the stock are kept
+     * in priority order for the bundle calculation.
      *
      * @param array $skus
+     * @param int $stockId
      * @return void
      */
-    private function getInventorySourceItems(array $skus): void
+    private function getInventorySourceItems(array $skus, int $stockId): void
     {
         $connection = $this->resourceConnection->getConnection();
-        $tableName = $this->resourceConnection->getTableName('inventory_source_item');
+        $itemTable = $this->resourceConnection->getTableName('inventory_source_item');
+        $linkTable = $this->resourceConnection->getTableName('inventory_source_stock_link');
+        $sourceTable = $this->resourceConnection->getTableName('inventory_source');
 
-        if (!$connection->isTableExists($tableName)) {
+        if (!$connection->isTableExists($itemTable)
+            || !$connection->isTableExists($linkTable)
+            || !$connection->isTableExists($sourceTable)
+        ) {
             return;
         }
 
-        $select = $connection->select()
-            ->from($tableName)
-            ->where('sku IN (?)', $skus);
+        $this->sourceCodes[$stockId] = $connection->fetchCol(
+            $connection->select()
+                ->from($linkTable, ['source_code'])
+                ->where('stock_id = ?', $stockId)
+                ->order(['priority ASC', 'link_id ASC'])
+        );
 
-        $inventoryData = $connection->fetchAll($select);
-        foreach ($inventoryData as $data) {
-            $this->inventorySourceItems[$data['sku']][$data['source_code']] = $data['quantity'];
+        $select = $connection->select()
+            ->from(['item' => $itemTable], ['sku', 'source_code', 'quantity', 'status'])
+            ->join(['link' => $linkTable], 'link.source_code = item.source_code', [])
+            ->join(['source' => $sourceTable], 'source.source_code = item.source_code', ['enabled'])
+            ->where('link.stock_id = ?', $stockId)
+            ->where('item.sku IN (?)', $skus);
+
+        foreach ($connection->fetchAll($select) as $data) {
+            $available = (int)$data['status'] === 1 && (int)$data['enabled'] === 1;
+            $this->inventorySourceItems[$stockId][$data['sku']][$data['source_code']] = $available
+                ? $data['quantity']
+                : $this->formatQty(0.0);
         }
     }
 
@@ -184,7 +202,10 @@ class InventoryData
     }
 
     /**
-     * Loads all stock information into memory
+     * Loads all stock information into memory.
+     *
+     * Every load starts empty: the same instance serves one store after the other, and data kept from
+     * a store on another stock, or with the bundle calculation on, would end up in the next one.
      *
      * @param array $skus
      * @param array $config
@@ -192,6 +213,9 @@ class InventoryData
      */
     public function load(array $skus, array $config): void
     {
+        $this->inventory = $this->inventorySourceItems = $this->reservation = [];
+        $this->bundleParentSimpleRelation = $this->legacyInventory = $this->sourceCodes = [];
+
         if ($this->configProvider->isBundleStockCalculationEnabled((int)$config['store_id'])) {
             $this->getLinkedSimpleProductsFromBundle($skus);
             $linkedSimples = [];
@@ -207,7 +231,7 @@ class InventoryData
             $this->getInventoryData($skus, (int)$config['inventory']['stock_id']);
             $this->getReservations($skus, (int)$config['inventory']['stock_id']);
             if (!empty($config['inventory']['inventory_source_items'])) {
-                $this->getInventorySourceItems($skus);
+                $this->getInventorySourceItems($skus, (int)$config['inventory']['stock_id']);
             }
         } else {
             $this->getLegacyInventoryData($skus);
@@ -266,6 +290,11 @@ class InventoryData
     /**
      * Retrieve stock data for a bundle product based on its associated simple products.
      *
+     * A child that Magento does not sell completes no bundle, whatever quantity it still has. Why it
+     * is not sold cannot be told from the index (set to out of stock, reserved, below its minimum
+     * quantity), so the quantities per source are left as they are: physical stock, as for a simple.
+     * A child set to out of stock is zero there already, through the status of its source items.
+     *
      * @param Product $product The bundle product object.
      * @param array $config Configuration data, including inventory information.
      * @return array Stock data for the bundle product.
@@ -277,19 +306,55 @@ class InventoryData
 
         foreach ($simples as $simple) {
             $simpleStockData = $this->getStockDataBySku($simple['sku'], $config);
-            $realStock = (!empty($simple['quantity']) && $simple['quantity'] > 0)
-                ? floor($simpleStockData['qty'] / $simple['quantity'])
-                : $simpleStockData['qty'];
+            $salable = !empty($simpleStockData['is_salable']);
+            $realStock = $salable
+                ? $this->bundleSourceQty->getCompleteBundles($simpleStockData['qty'], $simple['quantity'])
+                : 0.0;
 
-            if (is_numeric($realStock) && ($minStockData['qty'] === null || $realStock < $minStockData['qty'])) {
+            if ($minStockData['qty'] === null || $realStock < $minStockData['qty']) {
                 $minStockData['qty'] = $realStock;
             }
         }
 
         $minStockData['qty'] = (float)($minStockData['qty'] ?? 0);
         $minStockData['is_salable'] = $minStockData['qty'] > 0 ? 1 : 0;
+        $minStockData['source_item'] = $this->getBundleSourceItems($simples, $config);
 
         return $minStockData;
+    }
+
+    /**
+     * Bundles per source, in the same form as the source items of a simple product.
+     *
+     * @param array $simples
+     * @param array $config
+     * @return array|null Null when source items are not exported or none of the children has one
+     */
+    private function getBundleSourceItems(array $simples, array $config): ?array
+    {
+        $stockId = (int)($config['inventory']['stock_id'] ?? 0);
+        if (empty($config['inventory']['inventory_source_items']) || empty($this->sourceCodes[$stockId])) {
+            return null;
+        }
+
+        $perSource = $this->bundleSourceQty->execute(
+            $simples,
+            $this->inventorySourceItems[$stockId] ?? [],
+            $this->sourceCodes[$stockId]
+        );
+
+        return $perSource ? array_map([$this, 'formatQty'], $perSource) : null;
+    }
+
+    /**
+     * Same notation as inventory_source_item.quantity, so simples and bundles read alike in the feed.
+     *
+     * @param float $qty
+     * @return string
+     */
+    private function formatQty(float $qty): string
+    {
+        return number_format($qty, 4, '.', '');
     }
 
     /**
@@ -314,7 +379,7 @@ class InventoryData
 
         $inventoryData = $this->inventory[$stockId][$sku] ?? [];
         $reservations = $this->reservation[$stockId][$sku] ?? 0;
-        $sourceItems = $this->inventorySourceItems[$sku] ?? [];
+        $sourceItems = $this->inventorySourceItems[$stockId][$sku] ?? [];
 
         return [
             'qty' => isset($inventoryData['quantity']) ? $inventoryData['quantity'] - $reservations : 0,
