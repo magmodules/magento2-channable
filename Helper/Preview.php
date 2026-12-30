@@ -11,6 +11,7 @@ use Magento\Framework\App\Helper\Context;
 use Magmodules\Channable\Helper\Source as SourceHelper;
 use Magmodules\Channable\Helper\General as GeneralHelper;
 use Magento\Framework\App\Area;
+use Magento\Framework\Escaper;
 use Magento\Store\Model\App\Emulation;
 
 /**
@@ -20,36 +21,13 @@ use Magento\Store\Model\App\Emulation;
  */
 class Preview extends AbstractHelper
 {
-
-    /**
-     * @var Source
-     */
-    private $sourceHelper;
-    /**
-     * @var Emulation
-     */
-    private $appEmulation;
-    /**
-     * @var General
-     */
-    private $generalHelper;
-
-    /**
-     * Preview constructor.
-     *
-     * @param Context   $context
-     * @param Emulation $appEmulation
-     * @param Source    $sourceHelper
-     */
     public function __construct(
         Context $context,
-        Emulation $appEmulation,
-        SourceHelper $sourceHelper,
-        GeneralHelper $generalHelper
+        private readonly Emulation $appEmulation,
+        private readonly SourceHelper $sourceHelper,
+        private readonly GeneralHelper $generalHelper,
+        private readonly Escaper $escaper
     ) {
-        $this->appEmulation = $appEmulation;
-        $this->sourceHelper = $sourceHelper;
-        $this->generalHelper = $generalHelper;
         parent::__construct($context);
     }
 
@@ -108,7 +86,7 @@ class Preview extends AbstractHelper
             $html .= '  </tr>';
             $html .= ' <tr>';
             $html .= '  <td width="50%" valign="top" style="' . $bStyleWarning . '">' . __('Pricing Issues') . '</td>';
-            $html .= '  <td width="50%" valign="top" style="' . $bStyleWarning . '">' . $issue . '</td>';
+            $html .= '  <td width="50%" valign="top" style="' . $bStyleWarning . '">' . $this->escape($issue) . '</td>';
             $html .= ' </tr>';
         }
 
@@ -143,8 +121,8 @@ class Preview extends AbstractHelper
 
         foreach ($feed['config'] as $k => $v) {
             $html .= '<tr>';
-            $html .= ' <td style="' . $bStyle . '" >' . $k . '</td>';
-            $html .= ' <td style="' . $bStyle . '" >' . $v . '</td>';
+            $html .= ' <td style="' . $bStyle . '" >' . $this->escape($k) . '</td>';
+            $html .= ' <td style="' . $bStyle . '" >' . $this->escape($v) . '</td>';
             $html .= '</tr>';
         }
 
@@ -175,7 +153,7 @@ class Preview extends AbstractHelper
             $html .= '<tr>';
             $html .= ' <td style="' . $fStyle . '" >' . __('filter') . '</td>';
             $html .= ' <td style="' . $cStyle . '" >';
-            $html .= '   ' . $filter['attribute'] . ' ' . $filter['condition'] . ' ' . $filter['value'] . '</td>';
+            $html .= '   ' . $this->escape($filter['attribute'] . ' ' . $filter['condition'] . ' ' . $filter['value']) . '</td>';
             $html .= '</tr>';
         }
 
@@ -223,8 +201,8 @@ class Preview extends AbstractHelper
                 $fallback[] = 'Simple';
             }
             $html .= '<tr>';
-            $html .= ' <td style="' . $bStyle . '" >' . $attribute['label'] . '</td>';
-            $html .= ' <td style="' . $bStyle . '" >' . $attribute['source'] . '</td>';
+            $html .= ' <td style="' . $bStyle . '" >' . $this->escape($attribute['label']) . '</td>';
+            $html .= ' <td style="' . $bStyle . '" >' . $this->escape($attribute['source']) . '</td>';
             $html .= ' <td style="' . $bStyle . '" >' . implode(' - ', $fallback) . '</td>';
             $html .= '</tr>';
         }
@@ -247,7 +225,7 @@ class Preview extends AbstractHelper
         }
 
         return '<h1 style="font-size: 25px;padding: 10px;border-left: 6px solid;">' . __('Feed Output') . '</h1>
-            <pre>' . print_r($feed['products'], true) . '</pre>';
+            <pre>' . $this->escape(print_r($feed['products'], true)) . '</pre>';
     }
 
     /**
@@ -269,5 +247,18 @@ class Preview extends AbstractHelper
         }
 
         return $foundAttributes;
+    }
+
+    /**
+     * Feed values are product data and shop configuration; they are shown as text, never as markup.
+     *
+     * @param mixed $value
+     * @return string
+     */
+    private function escape($value): string
+    {
+        return is_scalar($value) || $value instanceof \Stringable
+            ? (string)$this->escaper->escapeHtml((string)$value)
+            : '';
     }
 }

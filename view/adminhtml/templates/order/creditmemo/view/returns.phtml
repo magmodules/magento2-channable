@@ -24,17 +24,17 @@ $autoAccTxt = 'The items below will automatically identified and marked as retur
         <?php foreach ($returns as $sku => $return): ?>
             <?php if (!$autoAccepted): ?>
                 <input
-                        id="channable_return[<?= /* @noEscape */ $sku; ?>]"
+                        id="channable_return[<?= $escaper->escapeHtmlAttr((string)$sku) ?>]"
                         class="admin__control-checkbox"
                         type="checkbox"
-                        value="<?= /* @noEscape */ $sku; ?>"
-                        name="channable_return[<?= /* @noEscape */ $sku; ?>]"/>
+                        value="<?= $escaper->escapeHtmlAttr((string)$sku) ?>"
+                        name="channable_return[<?= $escaper->escapeHtmlAttr((string)$sku) ?>]"/>
             <?php else: ?>
                 <b>Auto-matched Items</b><br>
             <?php endif; ?>
-            <label for="channable_return[<?= /* @noEscape */ $sku; ?>]" class="admin__field-label">
+            <label for="channable_return[<?= $escaper->escapeHtmlAttr((string)$sku) ?>]" class="admin__field-label">
                 <span>
-                    <?= $escaper->escapeHtml(__('Accept Return for: %1 (QTY 1)', /* @noEscape */ $sku)) ?>
+                    <?= $escaper->escapeHtml(__('Accept Return for: %1 (QTY 1)', (string)$sku)) ?>
                 </span>
             </label>
         <?php endforeach; ?>

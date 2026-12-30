@@ -18,6 +18,7 @@ use Magento\Framework\App\ProductMetadataInterface;
 use Magmodules\Channable\Api\Log\RepositoryInterface as LogRepository;
 use Magento\Framework\App\ProductMetadata;
 use Magento\Framework\Unserialize\Unserialize;
+use Magmodules\Channable\Api\Config\RepositoryInterface as ConfigProvider;
 
 /**
  * Class General
@@ -26,7 +27,6 @@ use Magento\Framework\Unserialize\Unserialize;
  */
 class General extends AbstractHelper
 {
-
     const MODULE_CODE = 'Magmodules_Channable';
     const XPATH_EXTENSION_ENABLED = 'magmodules_channable/general/enable';
     const XPATH_EXTENSION_VERSION = 'magmodules_channable/general/version';
@@ -34,71 +34,18 @@ class General extends AbstractHelper
     const XPATH_TOKEN = 'magmodules_channable/general/token';
     const XPATH_USE_ROW_ID = 'magmodules_channable/advanced/use_row_id';
 
-    /**
-     * @var ProductMetadataInterface
-     */
-    private $metadata;
-    /**
-     * @var StoreManagerInterface
-     */
-    private $storeManager;
-    /**
-     * @var Config
-     */
-    private $config;
-    /**
-     * @var ConfigDataCollectionFactory
-     */
-    private $configDataCollectionFactory;
-    /**
-     * @var ConfigData
-     */
-    private $coreDate;
-    /**
-     * @var TimezoneInterface
-     */
-    private $localeDate;
-    /**
-     * @var LogRepository
-     */
-    private $logger;
-    /**
-     * @var Unserialize
-     */
-    private $unserialize;
-
-    /**
-     * General constructor.
-     *
-     * @param Context                     $context
-     * @param StoreManagerInterface       $storeManager
-     * @param ProductMetadataInterface    $metadata
-     * @param ConfigDataCollectionFactory $configDataCollectionFactory
-     * @param ConfigData                  $config
-     * @param DateTime                    $coreDate
-     * @param TimezoneInterface           $localeDate
-     * @param LogRepository               $logger
-     * @param Unserialize                 $unserialize
-     */
     public function __construct(
         Context $context,
-        StoreManagerInterface $storeManager,
-        ProductMetadataInterface $metadata,
-        ConfigDataCollectionFactory $configDataCollectionFactory,
-        ConfigData $config,
-        DateTime $coreDate,
-        TimezoneInterface $localeDate,
-        LogRepository $logger,
-        Unserialize $unserialize
+        private readonly StoreManagerInterface $storeManager,
+        private readonly ProductMetadataInterface $metadata,
+        private readonly ConfigDataCollectionFactory $configDataCollectionFactory,
+        private readonly ConfigData $config,
+        private readonly DateTime $coreDate,
+        private readonly TimezoneInterface $localeDate,
+        private readonly LogRepository $logger,
+        private readonly Unserialize $unserialize,
+        private readonly ConfigProvider $configProvider
     ) {
-        $this->storeManager = $storeManager;
-        $this->metadata = $metadata;
-        $this->configDataCollectionFactory = $configDataCollectionFactory;
-        $this->config = $config;
-        $this->coreDate = $coreDate;
-        $this->localeDate = $localeDate;
-        $this->logger = $logger;
-        $this->unserialize = $unserialize;
         parent::__construct($context);
     }
 
@@ -119,11 +66,13 @@ class General extends AbstractHelper
     }
 
     /**
-     * @return mixed
+     * The token is stored encrypted; the config repository is the one place that reads it.
+     *
+     * @return string
      */
     public function getToken()
     {
-        return $this->getStoreValue(self::XPATH_TOKEN);
+        return (string)$this->configProvider->getToken();
     }
 
     /**

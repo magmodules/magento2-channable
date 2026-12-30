@@ -68,8 +68,8 @@ class Status extends Action
         $enabled = $this->configProvider->isReturnsEnabled();
         $token = $this->configProvider->getToken();
         $code = $this->getRequest()->getParam('code');
-        if ($enabled && $token && $code) {
-            if ($code == $token) {
+        if ($enabled && $token && is_string($code) && $code !== '') {
+            if (hash_equals($token, $code)) {
                 if ($id = $this->getRequest()->getParam('id')) {
                     $response = $this->getReturnStatus->execute((int)$id);
                 } else {

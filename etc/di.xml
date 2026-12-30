@@ -246,11 +246,17 @@
                 <item name="magmodules_channable_marketplace/order/log" xsi:type="string">1</item>
                 <item name="magmodules_channable_marketplace/returns/enable" xsi:type="string">1</item>
             </argument>
+            <argument name="sensitive" xsi:type="array">
+                <item name="magmodules_channable/general/token" xsi:type="string">1</item>
+            </argument>
         </arguments>
     </type>
 
     <type name="Magento\Sales\Api\CreditmemoRepositoryInterface">
         <plugin name="creditmemo-check-returns" type="Magmodules\Channable\Plugin\CreditmemoSaveAfter" sortOrder="100" />
+    </type>
+    <type name="Magento\EncryptionKey\Model\ResourceModel\Key\Change">
+        <plugin name="channable-re-encrypt-token" type="Magmodules\Channable\Plugin\EncryptionKey\ReEncryptToken"/>
     </type>
 
 </config>

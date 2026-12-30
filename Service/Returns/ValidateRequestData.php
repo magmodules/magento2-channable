@@ -9,6 +9,7 @@ namespace Magmodules\Channable\Service\Returns;
 
 use Magento\Framework\App\RequestInterface;
 use Magmodules\Channable\Api\Config\RepositoryInterface as ConfigProvider;
+use Magento\Framework\Exception\NoSuchEntityException;
 
 /**
  * Class ValidateRequestData
@@ -55,7 +56,12 @@ class ValidateRequestData
             return $this->jsonResponse->execute('Extension not enabled');
         }
 
-        if (!$this->configProvider->isReturnsEnabled((int)$storeId)) {
+        try {
+            $enabled = $this->configProvider->isReturnsEnabled((int)$storeId);
+        } catch (NoSuchEntityException $exception) {
+            $enabled = false;
+        }
+        if (!$enabled) {
             return $this->jsonResponse->execute('Returns not enabled');
         }
 
@@ -64,12 +70,13 @@ class ValidateRequestData
             return $this->jsonResponse->execute('Token not set in admin');
         }
 
-        $code = trim(preg_replace('/\s+/', '', (string)$request->getParam('code')));
+        $code = $request->getParam('code');
+        $code = is_scalar($code) ? trim(preg_replace('/\s+/', '', (string)$code)) : '';
         if (empty($code)) {
             return $this->jsonResponse->execute('Token param missing in request');
         }
 
-        if ($code != $token) {
+        if (!hash_equals((string)$token, $code)) {
             return $this->jsonResponse->execute('Invalid token');
         }
 

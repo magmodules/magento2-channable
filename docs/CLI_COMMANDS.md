@@ -117,7 +117,11 @@ bin/magento channable:generate:token --force=1
 |--------|-------------|
 | `--force` | Set to 1 to regenerate token even if one exists |
 
-**Important:** After regenerating the token, you must update all connections in Channable with the new feed/webhook URLs.
+**Important:** After regenerating the token, you must update all connections in Channable with the new feed/webhook URLs. The old token stops working right away. The command replaces the token of the default scope; a token that was set for one website or store view with `config:set` keeps its own value and has to be replaced or removed separately.
+
+**How the token is stored:** the token is stored encrypted with the shop's encryption key. The feed and webhook URLs in the configuration show the token itself. A token from an earlier version is encrypted on `setup:upgrade` and keeps its value, so the connections in Channable stay as they are. Reload PHP or clear the opcache after the update, as with every update: code from the earlier version cannot read the encrypted token and refuses requests from Channable until the new code is running. After a change of the encryption key the token keeps working as long as the old key stays in `env.php`, like every other encrypted setting. On Magento 2.4.7 and earlier, changing the key under System > Other Settings > Manage Encryption Key moves the token to the new key. On Magento 2.4.9 and up, `bin/magento encryption:data:re-encrypt core_config_data` does that after `encryption:key:change`.
+
+If the error log reports that the token cannot be decrypted, the encryption key changed without the old key (for example a database copied to another environment): generate a new token with `--force=1` and update the connections in Channable. Going back to an earlier version of the module after this update also needs a new token.
 
 **Use this when:**
 - Initial setup (token is auto-generated, rarely needed)

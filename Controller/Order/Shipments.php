@@ -62,7 +62,7 @@ class Shipments extends Action
     {
         $token = $this->configProvider->getToken();
         $code = $this->getRequest()->getParam('code');
-        if ($token && $code && $code == $token) {
+        if ($token && is_string($code) && $code !== '' && hash_equals($token, $code)) {
             $timespan = (int)$this->getRequest()->getParam('timespan');
             if ($timespan >= 1 && $timespan <= 336) {
                 $response = $this->shipmentsCollector->execute($timespan);

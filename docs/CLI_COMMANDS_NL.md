@@ -117,7 +117,11 @@ bin/magento channable:generate:token --force=1
 |-------|--------------|
 | `--force` | Zet op 1 om token te regenereren ook als er al een bestaat |
 
-**Belangrijk:** Na het regenereren van het token moet u alle verbindingen in Channable bijwerken met de nieuwe feed/webhook URLs.
+**Belangrijk:** Na het regenereren van het token moet u alle verbindingen in Channable bijwerken met de nieuwe feed/webhook URLs. Het oude token werkt direct niet meer. Het commando vervangt het token van de standaardscope; een token dat met `config:set` voor één website of store view is ingesteld houdt zijn eigen waarde en moet apart worden vervangen of verwijderd.
+
+**Hoe het token wordt opgeslagen:** het token wordt versleuteld opgeslagen met de encryptiesleutel van de winkel. De feed- en webhook-URLs in de configuratie tonen het token zelf. Een token uit een eerdere versie wordt bij `setup:upgrade` versleuteld en houdt dezelfde waarde, dus de verbindingen in Channable blijven zoals ze zijn. Herlaad PHP of leeg de opcache na de update, zoals bij elke update: code van de eerdere versie kan het versleutelde token niet lezen en weigert verzoeken van Channable totdat de nieuwe code draait. Na een wijziging van de encryptiesleutel blijft het token werken zolang de oude sleutel in `env.php` staat, net als elke andere versleutelde instelling. Op Magento 2.4.7 en eerder zet een sleutelwijziging via System > Other Settings > Manage Encryption Key het token om naar de nieuwe sleutel. Vanaf Magento 2.4.9 doet `bin/magento encryption:data:re-encrypt core_config_data` dat na `encryption:key:change`.
+
+Meldt het error-log dat het token niet ontsleuteld kan worden, dan is de encryptiesleutel gewijzigd zonder de oude sleutel (bijvoorbeeld een database die naar een andere omgeving is gekopieerd): genereer een nieuw token met `--force=1` en werk de verbindingen in Channable bij. Teruggaan naar een eerdere versie van de module na deze update vraagt ook een nieuw token.
 
 **Gebruik dit wanneer:**
 - Initiële setup (token wordt automatisch gegenereerd, zelden nodig)

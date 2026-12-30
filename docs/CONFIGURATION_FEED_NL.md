@@ -301,7 +301,13 @@ Forceert het gebruik van legacy voorraadaantallen, MSI reserveringen en verkoopb
 
 #### Voorraadbronnen Opnemen
 
-Bij gebruik van MSI worden voorraadgegevens per voorraadbron in uw feed opgenomen.
+Bij gebruik van MSI worden voorraadgegevens per voorraadbron in uw feed opgenomen, in het veld `inventory_source_items`. Alleen de bronnen die aan de stock van de website van de winkel zijn gekoppeld worden opgenomen. Een bronartikel dat op Niet op voorraad staat, of dat bij een uitgeschakelde bron hoort, wordt met hoeveelheid 0 geëxporteerd.
+
+Met **Schakel Bundel Voorraadberekening In** aan krijgen bundels dit veld ook. De bronnen worden doorlopen in de prioriteitsvolgorde van de stock, en elke bron krijgt de bundels die pas compleet te maken zijn zodra die bron meedoet. Een bundel die één stuk uit een bron met lagere prioriteit nodig heeft, telt onder die bron. Zo kunt u er een langere levertijd op baseren, op dezelfde manier als bij simpele producten.
+
+Voorbeeld: een bundel van 1× A en 2× B, met A = 10 en B = 5 in de eerste bron en A = 5 en B = 30 in de tweede. De eerste bron alleen maakt 2 bundels compleet (B beperkt het tot 5 / 2), beide bronnen samen 15. De feed toont 2 voor de eerste bron en 13 voor de tweede.
+
+Elk component telt mee met de hoeveelheid die het op een bron heeft, ook als de voorraad niet wordt beheerd of backorders zijn toegestaan, net als bij de hoeveelheid van de bundel. Een negatieve hoeveelheid op één bron wordt verrekend met de andere bronnen van dat component, de laagste prioriteit eerst. Een component dat op niet op voorraad staat maakt de bundel niet leverbaar, ook als het nog een hoeveelheid heeft. De hoeveelheden per bron houden geen rekening met reserveringen, bij simpele producten en bundels niet.
 
 ### Levertijd
 

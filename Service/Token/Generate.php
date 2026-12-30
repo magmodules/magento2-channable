@@ -7,25 +7,21 @@ declare(strict_types=1);
 
 namespace Magmodules\Channable\Service\Token;
 
+use Magento\Framework\App\Cache\TypeListInterface;
 use Magmodules\Channable\Api\Config\RepositoryInterface as ConfigProvider;
 
 class Generate
 {
-    /**
-     * @var ConfigProvider
-     */
-    private $configProvider;
-
-    /**
-     * @param ConfigProvider $configProvider
-     */
     public function __construct(
-        ConfigProvider $configProvider
+        private readonly ConfigProvider $configProvider,
+        private readonly TypeListInterface $cacheTypeList
     ) {
-        $this->configProvider = $configProvider;
     }
 
     /**
+     * The config cache is cleaned with the new token, so a replaced token stops working at once
+     * instead of at the next cache flush: replacing it is what a merchant does after it leaked.
+     *
      * @param bool $force
      * @return void
      */
@@ -35,6 +31,7 @@ class Generate
             $this->configProvider->setToken(
                 $this->getRandomString()
             );
+            $this->cacheTypeList->cleanType('config');
         }
     }
 
@@ -44,9 +41,10 @@ class Generate
     private function getRandomString(): string
     {
         $token = '';
-        $chars = str_split("abcdefghijklmnopqrstuvwxyz0123456789");
+        $chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+        $max = strlen($chars) - 1;
         for ($i = 0; $i < 64; $i++) {
-            $token .= $chars[array_rand($chars)];
+            $token .= $chars[random_int(0, $max)];
         }
 
         return $token;

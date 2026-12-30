@@ -169,13 +169,16 @@ jobs:
       - name: Generate Channable token
         run: |
           docker exec magento-project-community-edition bin/magento channable:generate:token --force=1
+          # The token is stored encrypted; read it from the database and decrypt it with the shop's key.
           CHANNABLE_TOKEN=$(docker exec magento-project-community-edition php -r "
-            foreach (['/var/www/html/app/etc/env.php', '/data/app/etc/env.php'] as \$p) { if (file_exists(\$p)) { \$env = include \$p; break; } }
-            \$db = \$env['db']['connection']['default'];
-            \$pdo = new PDO('mysql:host='.\$db['host'].';dbname='.\$db['dbname'], \$db['username'], \$db['password']);
-            \$r = \$pdo->query(\"SELECT value FROM core_config_data WHERE path = 'magmodules_channable/general/token' LIMIT 1\");
-            echo \$r->fetchColumn();
+            foreach (['/var/www/html', '/data'] as \$root) { if (file_exists(\$root . '/app/bootstrap.php')) { require \$root . '/app/bootstrap.php'; break; } }
+            \$om = \\Magento\\Framework\\App\\Bootstrap::create(BP, \$_SERVER)->getObjectManager();
+            \$db = \$om->get(\\Magento\\Framework\\App\\ResourceConnection::class)->getConnection();
+            \$value = (string)\$db->fetchOne(\"SELECT value FROM \" . \$db->getTableName('core_config_data') . \" WHERE path = 'magmodules_channable/general/token' AND scope = 'default' LIMIT 1\");
+            if (preg_match('/^[0-9]+:[0-9]+:/', \$value)) { \$value = \$om->get(\\Magento\\Framework\\Encryption\\EncryptorInterface::class)->decrypt(\$value); }
+            echo \$value;
           ")
+          test -n "$CHANNABLE_TOKEN" || { echo "No Channable token found"; exit 1; }
           echo "CHANNABLE_TOKEN=$CHANNABLE_TOKEN" >> $GITHUB_ENV
 
       - name: Check if we can reach the Magento frontend

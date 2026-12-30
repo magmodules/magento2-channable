@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.27.0]
+
+**Features:**
+* Bundles export their stock per inventory source when Include Inventory Sources and Enable Bundle Stock Calculation are on. Each source gets the bundles that can only be completed once that source is included, in the priority order of the stock.
+
+**Improvements:**
+* The Channable token is stored encrypted with the shop's encryption key. An existing token is converted on update and keeps its value, so the connections in Channable stay as they are.
+* A newly generated token takes effect at once.
+* Inventory sources in the feed are limited to the sources of the store's stock; a source item that is out of stock or on a disabled source is exported as 0.
+
+**Bugfixes:**
+* Return data from marketplaces is shown as plain text on the New Credit Memo page.
+* The feed preview shows product data as plain text.
+* With Enable Bundle Stock Calculation on, a bundle with a component that is out of stock is exported as out of stock, also when that component still has a quantity.
+* Feed and webhook requests for a store that does not exist, or with a malformed token, get a normal error answer.
+
+**Tests:**
+* 204 unit tests and 87 end-to-end tests on Magento 2.4.7 and 2.4.9.
+
+**Minimum requirements:**
+* Magento 2.4.x
+* PHP 8.1 to 8.5
+
 ## [1.26.0]
 
 **Features:**

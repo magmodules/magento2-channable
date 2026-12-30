@@ -15,6 +15,7 @@ use Magmodules\Channable\Helper\Feed as FeedHelper;
 use Magmodules\Channable\Helper\General as GeneralHelper;
 use Magmodules\Channable\Model\Generate as GenerateModel;
 use Magento\Framework\App\Response\Http as HttpResponse;
+use Magento\Framework\Exception\NoSuchEntityException;
 
 class Json extends Action
 {
@@ -69,11 +70,12 @@ class Json extends Action
             return $result->setData([]);
         }
 
-        if (!$this->generalHelper->getEnabled($storeId)) {
+        if (!$this->isEnabled($storeId)) {
             return $result->setData([]);
         }
 
-        if ($token !== $this->generalHelper->getToken()) {
+        $expected = $this->generalHelper->getToken();
+        if ($expected === '' || !is_string($token) || !hash_equals($expected, $token)) {
             return $result->setData([]);
         }
 
@@ -102,5 +104,20 @@ class Json extends Action
         $response->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0', true);
         $response->setHeader('Pragma', 'no-cache', true);
         $response->setHeader('Expires', 'Thu, 01 Jan 1970 00:00:00 GMT', true);
+    }
+
+    /**
+     * A store id that does not exist counts as a store where the feed is not enabled.
+     *
+     * @param int $storeId
+     * @return bool
+     */
+    private function isEnabled(int $storeId): bool
+    {
+        try {
+            return (bool)$this->generalHelper->getEnabled($storeId);
+        } catch (NoSuchEntityException $exception) {
+            return false;
+        }
     }
 }

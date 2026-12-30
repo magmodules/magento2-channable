@@ -17,6 +17,7 @@ use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\ResourceModel\Store\Collection as StoreCollection;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use Magmodules\Channable\Service\Token\Cipher as TokenCipher;
 
 /**
  * Config provider class
@@ -26,69 +27,17 @@ class BaseRepository
 
     const XML_PATH_TOKEN = 'magmodules_channable/general/token';
 
-    /**
-     * @var Json
-     */
-    protected $json;
-    /**
-     * @var StoreManagerInterface
-     */
-    protected $storeManager;
-    /**
-     * @var ScopeConfigInterface
-     */
-    protected $scopeConfig;
-    /**
-     * @var ConfigDataCollectionFactory
-     */
-    protected $configDataCollectionFactory;
-    /**
-     * @var ResourceConfig
-     */
-    protected $resourceConfig;
-    /**
-     * @var ProductMetadata
-     */
-    protected $metadata;
-    /**
-     * @var TimezoneInterface
-     */
-    protected $timezone;
-    /**
-     * @var StoreCollection
-     */
-    protected $storeCollection;
-
-    /**
-     * RepositoryNew constructor.
-     *
-     * @param ScopeConfigInterface $scopeConfig
-     * @param ConfigDataCollectionFactory $configDataCollectionFactory
-     * @param Json $json
-     * @param ResourceConfig $resourceConfig
-     * @param ProductMetadata $metadata
-     * @param TimezoneInterface $timezone
-     * @param StoreManagerInterface $storeManager
-     * @param StoreCollection $storeCollection
-     */
     public function __construct(
-        ScopeConfigInterface $scopeConfig,
-        ConfigDataCollectionFactory $configDataCollectionFactory,
-        Json $json,
-        ResourceConfig $resourceConfig,
-        ProductMetadata $metadata,
-        TimezoneInterface $timezone,
-        StoreManagerInterface $storeManager,
-        StoreCollection $storeCollection
+        protected readonly ScopeConfigInterface $scopeConfig,
+        protected readonly ConfigDataCollectionFactory $configDataCollectionFactory,
+        protected readonly Json $json,
+        protected readonly ResourceConfig $resourceConfig,
+        protected readonly ProductMetadata $metadata,
+        protected readonly TimezoneInterface $timezone,
+        protected readonly StoreManagerInterface $storeManager,
+        protected readonly StoreCollection $storeCollection,
+        private readonly TokenCipher $tokenCipher
     ) {
-        $this->scopeConfig = $scopeConfig;
-        $this->configDataCollectionFactory = $configDataCollectionFactory;
-        $this->json = $json;
-        $this->resourceConfig = $resourceConfig;
-        $this->metadata = $metadata;
-        $this->timezone = $timezone;
-        $this->storeManager = $storeManager;
-        $this->storeCollection = $storeCollection;
     }
 
     /**
@@ -237,7 +186,7 @@ class BaseRepository
      */
     public function getToken(): ?string
     {
-        return $this->getStoreValue(self::XML_PATH_TOKEN);
+        return $this->tokenCipher->decrypt($this->getStoreValue(self::XML_PATH_TOKEN));
     }
 
     /**
@@ -245,6 +194,6 @@ class BaseRepository
      */
     public function setToken(?string $token)
     {
-        return $this->setConfigData($token, self::XML_PATH_TOKEN);
+        return $this->setConfigData($this->tokenCipher->encrypt((string)$token), self::XML_PATH_TOKEN);
     }
 }
